@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!--
+        The platform theme exists only to remove the ActionBar and to paint the window before
+        Compose has drawn anything. Everything visible after the first frame comes from
+        DualCamTheme in ui/theme/Theme.kt.
+
+        theme_window_background is exactly LightBackground (#F5F6FA) from Color.kt, so the
+        launch window and the composed page are the same shade and there is no flash between
+        them. Keep the two in sync if either changes.
+    -->
+    <style name="Theme.DualCam" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowLightStatusBar">true</item>
+
+        <!--
+            Transparent bars for the edge-to-edge window, declared here rather than set from
+            code. Window.setStatusBarColor and setNavigationBarColor are deprecated as of
+            Android 15 and Play Console reports a bundle that calls them; as theme values they
+            cost nothing and are simply ignored on 15+, where the bars are transparent anyway.
+            The icon appearance over them is set from the Compose theme, in Theme.kt.
+        -->
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+
+        <item name="android:windowBackground">@color/theme_window_background</item>
+        <item name="android:windowActionBar">false</item>
+        <item name="android:windowNoTitle">true</item>
+    </style>
+
+    <color name="theme_window_background">#F5F6FA</color>
+
+</resources>

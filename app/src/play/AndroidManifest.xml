@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Tools tab: only the studio's own apps, so the card can say "Open" instead of "Get it on Google Play"
+         (package visibility, Android 11+). Never QUERY_ALL_PACKAGES. -->
+    <queries>
+        <package android:name="com.bumustudios.imgtopdf" />
+        <package android:name="com.bumustudios.pdfpages" />
+        <package android:name="com.bumustudios.paperlite" />
+        <package android:name="com.bumustudios.docleaf" />
+        <package android:name="com.bumustudios.textleaf" />
+    </queries>
+</manifest>

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Auto Backup rules for API 24-30 (android:fullBackupContent). allowBackup="false" already keeps
+    the app out of backup there; these rules say the same thing in case that flag is ever flipped.
+    Nothing this app stores leaves the device through Android backup: settings, the cached Duovue Pro
+    state (Play restores the purchase itself on a new phone) and the capture defaults stay on the phone.
+    The manifest sets android:allowBackup="false", which turns cloud backup off on every Android
+    version. On Android 12+ device-to-device transfer ignores that flag and follows these rules
+    only, so every domain is excluded here. (Excluding just shared_prefs, databases and datastore
+    would still copy files/ and the app_* folders.)
+    Keep in step with https://bumustudios.github.io/duovue/privacy/ and docs/DATA-SAFETY-2.0.csv.
+-->
+<full-backup-content>
+    <exclude domain="root" path="." />
+    <exclude domain="file" path="." />
+    <exclude domain="database" path="." />
+    <exclude domain="sharedpref" path="." />
+    <exclude domain="external" path="." />
+    <exclude domain="device_root" path="." />
+    <exclude domain="device_file" path="." />
+    <exclude domain="device_database" path="." />
+    <exclude domain="device_sharedpref" path="." />
+</full-backup-content>

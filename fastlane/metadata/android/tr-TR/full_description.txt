@@ -1,0 +1,36 @@
+Duovue, ön kamera ve arka kamerayla aynı anda fotoğraf çeker ya da video kaydeder ve ikisini birden gösteren tek bir fotoğraf veya tek bir video kaydeder.
+
+Gizlilik baştan tasarlandı
+- Duovue'nun internet izni yoktur. İnternete bağlanamaz; bu yüzden fotoğraf ve videolarınızı yükleyemez, sizi izleyemez, reklam gösteremez.
+- Fotoğraf ve videolar yalnızca telefonunuzun Galeri'sine kaydedilir (Pictures/Duovue ve Movies/Duovue). Siz paylaşmadıkça hiçbir şey telefonunuzdan çıkmaz.
+- Hesap yok. Analiz yok. Çökme raporlama hizmeti yok. Filigran yok.
+- Kaynak kodu açıktır (GPL-3.0) ve uygulama bu koda göre doğrulanabilir.
+
+Görünümü siz seçin
+- Resim içinde resim: istediğiniz köşeye sürükleyebileceğiniz, iki parmakla büyütüp küçültebileceğiniz, yuvarlak ya da yuvarlak köşeli küçük bir pencere. Hangi kameranın büyük olacağını değiştirmek için dokunun.
+- Üst ve alt, sol ve sağ ya da tek kamera tam kare. Kayıt sırasında düzen değiştirin.
+- 9:16 ya da 16:9 (telefonu yatay tutun).
+
+Kamera temelleri
+- Yakınlaştırma, ışık, dokunarak odak ve pozlama, basılı tutarak odak ve pozlama kilidi.
+- 3 ve 10 saniyelik zamanlayıcı, ses tuşları ve Bluetooth selfie kumandalarıyla çekim, ızgara, uzun çekimler için ekran karartma, ses seviyesi göstergesi.
+- Sesli video, saniyede 30 kare, telefon destekliyorsa 1080p, desteklemiyorsa 720p. Boş depolama alanınızdan başka süre sınırı yok.
+
+Lütfen okuyun: iki kamerayı birlikte kullanmak bir donanım özelliğidir
+Ön ve arka kamerayı aynı anda kullanmak yalnızca üreticisinin bunu eklediği telefonlarda, genellikle Android 11 ve üzeri yeni telefonlarda mümkündür. Duovue açılırken telefonunuzu kontrol eder; sonucu Ayarlar, "Telefonum destekliyor mu?" bölümünde görürsünüz.
+- Telefonunuz destekliyorsa canlı çift fotoğraf ve canlı çift video alırsınız.
+- Desteklemiyorsa iki çekimli çift fotoğraf (önce arka, sonra ön, seçtiğiniz düzende birleştirilir) ve kayıt sırasında aralarında geçiş yapabildiğiniz tek kameralı video alırsınız.
+- İkinci kamera açılamazsa Duovue siyah görüntü göstermek yerine bunu söyler.
+
+Bu sürümde: tüm Duovue Pro özellikleri açık, satın alma kodu yok (Google Play sürümünde tek seferlik satın alma olarak satılır)
+- Her kamera, birleşik videonun yanında ayrı bir dosya olarak kaydedilir; her video düzenleyiciye hazırdır.
+- Stüdyo: çektikten sonra düzeni değiştirin ve kare kare kırpın.
+- Tepki modu: videolarınızdan birini oynatın, yanında kendinizi kaydedin.
+- Teleprompter (yalnızca ekranda, videoda asla), çift hızlandırılmış çekim.
+- Mikrofon seçimi (kablolu, USB, Bluetooth), stereo, 48 kHz, kazanç ve gürültü bastırma.
+- Gizlilik örtüleri: yüzleri ve plakaları pikselleştirin, bulanıklaştırın ya da örtün; fotoğrafta da videoda da.
+- HEVC, daha yüksek bit hızı, telefonun verebildiği yerde 24, 25 ve 60 fps; 1:1 ve 4:5 kareler, çerçeve stilleri, hazır ayarlar.
+
+Duovue, BumuStudios tarafından yapılmıştır. Çalışması gereken ama çalışmayan bir telefon mu var? Ayarlar'daki "Telefon raporu gönder" ile bize yazın.
+
+Kaynak kod (GPL-3.0-or-later): https://github.com/bumustudios-dev/Duovue

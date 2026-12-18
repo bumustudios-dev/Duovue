@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+
+    <!--
+        Sharing route for files the app produces. Finished PDFs and exported page images are
+        written through MediaStore and already have shareable content:// URIs; this provider
+        covers the cache copies used for "Share" before a file is saved, and for previews.
+    -->
+    <cache-path name="cache" path="." />
+    <external-cache-path name="external_cache" path="." />
+    <files-path name="files" path="." />
+    <external-files-path name="external_files" path="." />
+
+</paths>

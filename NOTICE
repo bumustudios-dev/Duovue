@@ -1,0 +1,18 @@
+Duovue
+Copyright (C) 2026 BumuStudios
+
+This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public
+License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later
+version. It is distributed WITHOUT ANY WARRANTY; see the GNU General Public License in the LICENSE file.
+
+Not covered by the license
+The name "Duovue", the Duovue app icon (app/src/main/res/mipmap-*/ and the launcher drawables) and the store graphics
+are trademarks and artwork of BumuStudios. You may keep them in an unmodified copy of this repository and in builds
+of it that you do not publish. If you publish a modified version, give it a different name and icon.
+
+Third-party components
+- Outfit font (app/src/main/res/font/outfit.ttf): SIL Open Font License 1.1, see app/src/main/assets/licenses/OFL-1.1.txt
+- AndroidX, Jetpack Compose, CameraX, Kotlin standard library and coroutines: Apache License 2.0,
+  see app/src/main/assets/licenses/Apache-2.0.txt
+- Play flavor only: Google Play Billing Library and Play In-App Review, under the Android Software Development Kit
+  License and Google's terms. They are not part of the fdroid flavor.

@@ -1,0 +1,36 @@
+Duovue hace una foto o graba un vídeo con la cámara frontal y la trasera a la vez y guarda una sola foto o un solo vídeo que muestra las dos.
+
+Privacidad desde el diseño
+- Duovue no tiene permiso de internet. No puede conectarse a internet, así que no puede subir tus fotos o vídeos, rastrearte ni mostrar anuncios.
+- Las fotos y los vídeos se guardan solo en la Galería del teléfono (Pictures/Duovue y Movies/Duovue). Nada sale del teléfono salvo que lo compartas tú.
+- Sin cuenta. Sin analíticas. Sin servicio de informes de fallos. Sin marca de agua.
+- El código fuente es público (GPL-3.0) y la app se puede comprobar con él.
+
+Elige el diseño
+- Imagen en imagen: una ventana pequeña que puedes arrastrar a cualquier esquina, cambiar de tamaño y hacer redonda o con esquinas redondeadas. Tócala para cambiar qué cámara se ve grande.
+- Arriba y abajo, izquierda y derecha, o una cámara a pantalla completa. Cambia de diseño mientras grabas.
+- 9:16 o 16:9 (sujeta el teléfono en horizontal).
+
+Lo básico de la cámara
+- Zoom, luz, tocar para enfocar y exponer, mantener pulsado para bloquear enfoque y exposición.
+- Temporizador de 3 y 10 segundos, teclas de volumen y mandos Bluetooth como disparador, cuadrícula, pantalla oscura para tomas largas, medidor de sonido.
+- Vídeo con sonido, 30 fotogramas por segundo, 1080p si el teléfono lo admite y 720p si no. Sin límite de tiempo salvo el espacio del teléfono.
+
+Importante: usar las dos cámaras a la vez depende del hardware
+Solo es posible en teléfonos cuyo fabricante lo incluye, normalmente teléfonos recientes con Android 11 o posterior. Duovue comprueba tu teléfono al abrirse; el resultado está en Ajustes, "¿Mi teléfono es compatible?".
+- Si es compatible, tienes foto y vídeo doble en directo.
+- Si no, tienes foto doble en dos tomas (trasera y luego frontal, unidas) y vídeo con una cámara cada vez, cambiando entre ellas mientras grabas.
+- Si la segunda cámara no arranca, Duovue lo dice en lugar de mostrar una imagen negra.
+
+En esta versión: todas las funciones de Duovue Pro incluidas, sin código de compra (en la versión de Google Play son una compra única)
+- Cada cámara en su propio archivo junto al vídeo combinado, listo para cualquier editor.
+- Studio: cambia el diseño y recorta fotograma a fotograma después de grabar.
+- Modo reacción: reproduce uno de tus vídeos y grábate al lado.
+- Teleprompter (solo en la pantalla, nunca en el vídeo), timelapse doble.
+- Elección de micrófono (con cable, USB, Bluetooth), estéreo, 48 kHz, ganancia y supresión de ruido.
+- Coberturas de privacidad: píxeles, desenfoque o color sólido sobre caras y matrículas, en fotos y vídeos.
+- HEVC, más tasa de bits, 24, 25 y 60 fps donde el teléfono lo permite; formatos 1:1 y 4:5, estilos de marco, ajustes guardados.
+
+Duovue es de BumuStudios. ¿Un teléfono que debería funcionar y no lo hace? Usa "Enviar un informe del teléfono" en Ajustes.
+
+Código fuente (GPL-3.0-or-later): https://github.com/bumustudios-dev/Duovue

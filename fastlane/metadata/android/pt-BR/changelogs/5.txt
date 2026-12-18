@@ -1,0 +1,1 @@
+Duovue 2.0.0, a primeira versão de código aberto: sem anúncios, sem permissão de internet, sem coleta de dados. Esta versão inclui todos os recursos: arquivos por câmera, Studio, Reação, teleprompter, timelapse, som Pro, coberturas de privacidade e controles de qualidade. Zoom, lanterna, foco, temporizador, 16:9 e vídeo em todo celular.

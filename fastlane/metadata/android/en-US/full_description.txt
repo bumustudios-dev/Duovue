@@ -1,0 +1,36 @@
+Duovue takes a photo or records a video with the front camera and the back camera at the same time and saves one picture or one video that shows both.
+
+Private by design
+- Duovue has no internet permission. It cannot connect to the internet, so it cannot upload your photos or videos, track you or show ads.
+- Photos and videos are saved only in your phone's Gallery (Pictures/Duovue and Movies/Duovue). Nothing leaves your phone unless you share it yourself.
+- No account. No analytics. No crash reporting service. No watermark.
+- The source code is public (GPL-3.0), and the app can be checked against it.
+
+Choose how it looks
+- Picture in picture: a small window you can drag to any corner, pinch to resize, round or rounded square. Tap it to swap which camera is big.
+- Top and bottom, left and right, or one camera full frame. Switch layouts while you record.
+- 9:16 or 16:9 (hold the phone sideways).
+
+Camera basics
+- Zoom, light, tap to focus and expose, hold to lock focus and exposure.
+- 3 and 10 second timer, volume keys and Bluetooth selfie remotes as the shutter, grid, dim screen for long takes, sound level meter.
+- Video with sound, 30 frames per second, 1080p where the phone supports it and 720p otherwise. No time limit other than the space on your phone.
+
+Please read this: two cameras at once is a hardware feature
+Using the front and back camera at the same time is only available on phones whose maker built it in, usually recent phones with Android 11 or later. Duovue checks your phone when it opens, and Settings, "Does my phone support it?" shows the result.
+- If your phone supports it, you get live dual photo and live dual video.
+- If it does not, you get dual photo in two shots (back, then front, joined in your layout) and video with one camera at a time, switching between them while you record.
+- If the second camera cannot start, Duovue says so instead of showing a black picture.
+
+Included in this build: every Duovue Pro feature, with no purchase code (the Google Play version sells them as a one-time purchase)
+- Each camera saved as its own file next to the combined video, ready for any video editor.
+- Studio: change the layout and trim to the frame after you shoot.
+- Reaction mode: play one of your videos and record yourself next to it.
+- Teleprompter (only on the screen, never in the video), dual timelapse.
+- Microphone choice (wired, USB, Bluetooth), stereo, 48 kHz, gain and noise suppression.
+- Privacy covers: pixelate, blur or cover faces and number plates, in photos and videos.
+- HEVC, higher bitrate, 24, 25 and 60 fps where the phone delivers it; 1:1 and 4:5 frames, frame styles, presets.
+
+Duovue is made by BumuStudios. A phone that should work but does not? Use "Send a phone report" in Settings.
+
+Source code (GPL-3.0-or-later): https://github.com/bumustudios-dev/Duovue

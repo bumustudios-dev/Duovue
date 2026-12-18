@@ -1,0 +1,17 @@
+# Normalise line endings in the repository so a Windows checkout and a CI runner
+# produce identical blobs. Without this, every file committed from Windows shows
+# up as fully rewritten the first time anyone touches it from another platform.
+* text=auto eol=lf
+
+# The Gradle wrapper script is executed by a shell; CRLF breaks it.
+gradlew text eol=lf
+gradlew.bat text eol=crlf
+*.ps1 text eol=crlf
+
+# Binary — never touch these.
+*.jar  binary
+*.png  binary
+*.jpg  binary
+*.jks  binary
+*.aab  binary
+*.apk  binary

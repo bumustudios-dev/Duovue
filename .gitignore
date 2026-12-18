@@ -1,0 +1,26 @@
+# Signing material and local configuration. Never commit these.
+keystore/
+keystore.properties*
+billing.properties
+local.properties
+*.jks
+*.keystore
+*.p12
+*.pem
+*.pepk
+
+# Build output
+build/
+.gradle/
+.kotlin/
+.cxx/
+*.apk
+*.aab
+*.ap_
+*.dex
+
+# IDE
+.idea/
+*.iml
+.DS_Store
+captures/

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Every language the app is translated into. Android 13+ reads this to build the per-app
+    language entry in system Settings; below 13 the in-app picker is the only route, and both
+    are driven by the same stored tag.
+
+    Keep in sync with the AppLanguage enum (data/Prefs.kt) and with resourceConfigurations
+    in app/build.gradle.kts: a locale listed here but stripped at build time would show in
+    the picker and then do nothing.
+-->
+<locale-config xmlns:android="http://schemas.android.com/apk/res/android"
+    android:defaultLocale="en">
+    <locale android:name="en" />
+    <locale android:name="tr" />
+    <locale android:name="es" />
+    <locale android:name="pt" />
+    <locale android:name="ar" />
+</locale-config>

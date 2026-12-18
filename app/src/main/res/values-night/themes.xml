@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!--
+        Only the colour is overridden, not the whole style: everything else in Theme.DualCam is
+        identical in dark mode, and duplicating the style would mean two places to edit.
+
+        This is exactly DarkBackground (#101219) from Color.kt.
+    -->
+    <color name="theme_window_background">#101219</color>
+
+</resources>

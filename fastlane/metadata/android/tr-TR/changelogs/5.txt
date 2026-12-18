@@ -1,0 +1,1 @@
+Duovue 2.0.0, ilk açık kaynak sürüm: reklam yok, internet izni yok, veri toplanmaz. Bu sürümde tüm özellikler açık: ayrı kamera dosyaları, Stüdyo, Tepki, teleprompter, hızlandırılmış çekim, Pro ses, gizlilik örtüleri ve kalite ayarları. Yakınlaştırma, ışık, odak, zamanlayıcı, 16:9 ve her telefonda video.

@@ -1,0 +1,1 @@
+Duovue 2.0.0, the first open-source release: no ads, no internet permission, no data collected. Every feature is included in this build: separate camera files, Studio, Reaction, teleprompter, timelapse, Pro sound, privacy covers and quality controls. Zoom, light, focus, timer, 16:9 and video on every phone.
