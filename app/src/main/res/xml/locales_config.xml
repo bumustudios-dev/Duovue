@@ -8,8 +8,10 @@
     in app/build.gradle.kts: a locale listed here but stripped at build time would show in
     the picker and then do nothing.
 -->
-<locale-config xmlns:android="http://schemas.android.com/apk/res/android"
-    android:defaultLocale="en">
+<!-- No android:defaultLocale here, on purpose. With it, Android 15 and 16 keep only those of the
+     phone's languages that this list also names; a phone with two or more languages, none of them
+     ours, ends up with an empty list and the app crashes at launch. -->
+<locale-config xmlns:android="http://schemas.android.com/apk/res/android">
     <locale android:name="en" />
     <locale android:name="tr" />
     <locale android:name="es" />

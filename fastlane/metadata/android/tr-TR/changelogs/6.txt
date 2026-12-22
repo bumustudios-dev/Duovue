@@ -1,0 +1,2 @@
+Düzeltildi: kameralar açılırken netlemek için dokununca uygulama kapanabiliyordu.
+İlk açılışta uygulama, izin istemeden önce kamera ve mikrofonu ne için kullandığını açıklıyor.

@@ -14,7 +14,6 @@ import androidx.camera.core.Camera
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.FocusMeteringAction
 import androidx.camera.core.MeteringPoint
-import androidx.camera.core.SurfaceOrientedMeteringPointFactory
 import androidx.camera.core.ConcurrentCamera
 import androidx.camera.core.ImageCapture
 import androidx.camera.core.ImageCaptureException
@@ -501,7 +500,7 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
         val u = (fx - slot.rect.l) / slot.rect.w
         val v = 1f - (fy - slot.rect.t) / slot.rect.h
         val (bx, by) = compositor.bufferPoint(slot.cam, u, v, slot.rect.w * fw / (slot.rect.h * fh), slot.cam == Cam.FRONT, st.turn)
-        val point = SurfaceOrientedMeteringPointFactory(1f, 1f, preview).createPoint(bx, by)
+        val point = meteringPoint(preview, bx, by) ?: return
         focus(cam, point, lock, x to y)
     }
 

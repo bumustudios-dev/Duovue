@@ -56,6 +56,7 @@
     <string name="cd_stop">إيقاف التسجيل</string>
     <string name="perm_title">الوصول إلى الكاميرا</string>
     <string name="perm_body">يحتاج Duovue إلى الكاميرا لالتقاط الصور والفيديو وإلى الميكروفون لتسجيل الصوت. لا يغادر شيء هاتفك.</string>
+    <string name="perm_promise">بلا حساب. بلا إعلانات. لا يحتاج إلى إنترنت.</string>
     <string name="perm_grant">السماح بالوصول</string>
     <string name="perm_settings">فتح إعدادات التطبيق</string>
     <string name="unsupported_title">كاميرتان معًا: غير متاحة في هذا الهاتف</string>

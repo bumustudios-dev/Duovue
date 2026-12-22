@@ -1,0 +1,2 @@
+Fixed: the app could close when you tapped to focus while the cameras were starting.
+The first launch now explains what the camera and microphone are for before asking for permission.

@@ -56,6 +56,7 @@
     <string name="cd_stop">Stop recording</string>
     <string name="perm_title">Camera access</string>
     <string name="perm_body">Duovue needs the camera to take pictures and videos, and the microphone to record sound. Nothing leaves your phone.</string>
+    <string name="perm_promise">No account. No ads. No internet needed.</string>
     <string name="perm_grant">Allow access</string>
     <string name="perm_settings">Open app settings</string>
     <string name="unsupported_title">Two cameras at once: not on this phone</string>

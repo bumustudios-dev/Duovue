@@ -2,6 +2,18 @@
 
 Versions are tagged `vX.Y.Z` in this repository. Version codes in brackets.
 
+## 2.0.2 [7], 2026-12-22
+
+- Fixed: the app closed at launch on some phones with Android 15 or 16 set to more than one language, none of them English, Turkish, Spanish, Portuguese or Arabic. Cause: `android:defaultLocale` in `locales_config.xml`. A test keeps it out.
+- Text fields: Compose smart selection is off, because it can close the app on a long press while the text changes. Normal selection, copy and paste work as before.
+
+## 2.0.1 [6], 2026-12-22
+
+Released on Google Play only. The source is part of 2.0.2.
+
+- Fixed: the app could close when you tapped to focus while the cameras were starting.
+- First launch: the screen that explains why Duovue needs the camera and the microphone now comes before the permission dialogs, not behind them.
+
 ## 2.0.0 [5], 2026-12-15
 
 First public source release (GPL-3.0-or-later).

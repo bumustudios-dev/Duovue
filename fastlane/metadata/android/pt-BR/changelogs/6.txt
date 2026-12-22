@@ -1,0 +1,2 @@
+Corrigido: o app podia fechar ao tocar para focar enquanto as câmeras iniciavam.
+A primeira abertura explica para que servem a câmera e o microfone antes de pedir a permissão.

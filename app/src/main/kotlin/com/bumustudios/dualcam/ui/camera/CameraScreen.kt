@@ -156,7 +156,8 @@ fun CameraScreen(onGallery: () -> Unit, onSettings: () -> Unit, onPro: () -> Uni
         micGranted = r[Manifest.permission.RECORD_AUDIO] == true || has(ctx, Manifest.permission.RECORD_AUDIO)
     }
     val request = { launcher.launch((requiredPermissions() + Manifest.permission.RECORD_AUDIO).toTypedArray()) }
-    LaunchedEffect(Unit) { if (!camGranted) request() }
+    // No system dialog on a grey screen at first launch: the screen below says what the permissions are for
+    // and that nothing leaves the phone, and the dialog follows the person's own tap.
 
     // permissions can change in system settings while we are away
     DisposableEffect(owner) {
@@ -728,6 +729,8 @@ private fun PermissionGate(askedOnce: Boolean, onRequest: () -> Unit) {
         Text(stringResource(R.string.perm_title), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
         Spacer(Modifier.size(12.dp))
         Text(stringResource(R.string.perm_body), style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
+        Spacer(Modifier.size(12.dp))
+        Text(stringResource(R.string.perm_promise), style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.primary)
         Spacer(Modifier.size(24.dp))
         Button(onClick = onRequest) { Text(stringResource(R.string.perm_grant)) }
         if (askedOnce) {
