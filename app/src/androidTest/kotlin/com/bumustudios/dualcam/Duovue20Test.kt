@@ -44,6 +44,9 @@ class Duovue20Test {
     private val prefs get() = Prefs.get(ctx)
     private var scenario: ActivityScenario<MainActivity>? = null
 
+    /** The result screen opens by itself only after the very first save; these flows start after it. */
+    @org.junit.Before fun afterTheFirstSave() { prefs.firstResultShown = true; prefs.micAsked = true }
+
     @After fun tearDown() {
         scenario?.close()
         GlCompositor.debugTestPattern = null
@@ -56,12 +59,12 @@ class Duovue20Test {
         prefs.setSimulateDual(true)
         prefs.layoutMode = LayoutMode.SPLIT_VERTICAL.name
         scenario = ActivityScenario.launch(MainActivity::class.java)
-        compose.waitUntil(20_000) { compose.onAllNodes(hasText("Video")).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(20_000) { compose.onAllNodes(androidx.compose.ui.test.hasContentDescription("Video mode")).fetchSemanticsNodes().isNotEmpty() }
         Thread.sleep(3000)
     }
 
     private fun record(ms: Long) {
-        compose.onNodeWithText("Video").performClick()
+        compose.onNodeWithContentDescription("Video mode").performClick()
         compose.onNodeWithContentDescription("Start recording").performClick()
         Thread.sleep(ms)
         compose.onNodeWithContentDescription("Stop recording").performClick()
@@ -103,7 +106,7 @@ class Duovue20Test {
         prefs.updateCapture { it.copy(prompter = it.prompter.copy(enabled = true, text = "W".repeat(400), textSizeSp = 48, startWithRecording = true)) }
         val before = MediaSaver.list(ctx).filter { it.isVideo }.map { it.uri }.toSet()
         launchSimulated()
-        compose.onNodeWithText("Video").performClick()
+        compose.onNodeWithContentDescription("Video mode").performClick()
         compose.waitUntil(5_000) { compose.onAllNodes(hasTestTag("teleprompter")).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithContentDescription("Start recording").performClick()
         Thread.sleep(2500)
@@ -126,10 +129,11 @@ class Duovue20Test {
     @Test fun quickSwitchVideoOnAPhoneWithoutLiveDual() {
         assumeTrue("needs a phone without concurrent cameras", com.bumustudios.dualcam.camera.ConcurrentSupport.probe(ctx) is com.bumustudios.dualcam.camera.DualSupport.Unsupported)
         prefs.setSimulateDual(false)
+        prefs.layoutMode = "SINGLE"   // 3.0: with a two-window layout, video on such a phone is a two-take video; "One camera" keeps the quick switch
         val before = MediaSaver.list(ctx).filter { it.isVideo }.map { it.uri }.toSet()
         scenario = ActivityScenario.launch(MainActivity::class.java)
-        compose.waitUntil(20_000) { compose.onAllNodes(hasText("Video")).fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithText("Video").performClick()
+        compose.waitUntil(20_000) { compose.onAllNodes(androidx.compose.ui.test.hasContentDescription("Video mode")).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithContentDescription("Video mode").performClick()
         compose.waitUntil(10_000) { compose.onAllNodes(androidx.compose.ui.test.hasContentDescription("Start recording")).fetchSemanticsNodes().isNotEmpty() }
         Thread.sleep(2500)
         compose.onNodeWithContentDescription("Start recording").performClick()
@@ -155,7 +159,7 @@ class Duovue20Test {
         compose.onNodeWithText("Duovue Pro").performClick()
         compose.waitUntil(10_000) { compose.onAllNodes(hasTestTag("pro_screen")).fetchSemanticsNodes().isNotEmpty() }
         if (BuildConfig.PLAY_BILLING) {
-            compose.onNodeWithText("One-time purchase. No subscription.").performScrollTo().assertExists()
+            compose.onNodeWithText("Tools for people who film for others. Pay once and keep it. No subscription.").performScrollTo().assertExists()
             compose.onNodeWithText("Restore purchase").performScrollTo().performClick()
             // Either Play answered (emulator with Play) or it says it is unreachable; the app must stay up either way.
             Thread.sleep(3000)
@@ -169,11 +173,11 @@ class Duovue20Test {
         scenario = ActivityScenario.launch(MainActivity::class.java)
         compose.waitUntil(15_000) { compose.onAllNodes(androidx.compose.ui.test.hasContentDescription("Settings")).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithContentDescription("Settings").performClick()
-        compose.waitUntil(10_000) { compose.onAllNodes(hasText("Does my phone support it?")).fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithText("Does my phone support it?").performClick()
+        compose.waitUntil(10_000) { compose.onAllNodes(hasText("This phone")).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("This phone").performClick()
         compose.waitUntil(15_000) {
-            compose.onAllNodes(hasText("Yes: live dual photo and video")).fetchSemanticsNodes().isNotEmpty() ||
-                compose.onAllNodes(hasText("No live dual video on this phone")).fetchSemanticsNodes().isNotEmpty()
+            compose.onAllNodes(hasText("Live dual works on this phone.")).fetchSemanticsNodes().isNotEmpty() ||
+                compose.onAllNodes(hasText("Duovue takes the scene first, then you.")).fetchSemanticsNodes().isNotEmpty()
         }
     }
 }

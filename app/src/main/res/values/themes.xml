@@ -6,12 +6,12 @@
         Compose has drawn anything. Everything visible after the first frame comes from
         DualCamTheme in ui/theme/Theme.kt.
 
-        theme_window_background is exactly LightBackground (#F5F6FA) from Color.kt, so the
+        theme_window_background is exactly DuoBg (#0B0D10) from Color.kt, so the
         launch window and the composed page are the same shade and there is no flash between
         them. Keep the two in sync if either changes.
     -->
-    <style name="Theme.DualCam" parent="android:Theme.Material.Light.NoActionBar">
-        <item name="android:windowLightStatusBar">true</item>
+    <style name="Theme.DualCam" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowLightStatusBar">false</item>
 
         <!--
             Transparent bars for the edge-to-edge window, declared here rather than set from
@@ -28,6 +28,6 @@
         <item name="android:windowNoTitle">true</item>
     </style>
 
-    <color name="theme_window_background">#F5F6FA</color>
+    <color name="theme_window_background">#0B0D10</color>
 
 </resources>

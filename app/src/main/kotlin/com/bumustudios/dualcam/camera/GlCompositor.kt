@@ -43,6 +43,24 @@ class GlCompositor {
     private var uTex = 0; private var uSize = 0; private var uRadius = 0; private var uBorder = 0; private var uSampler = 0
     private var uSolid = 0; private var uColor = 0
     private var uMode = 0; private var uCell = 0; private var uBorderColor = 0; private var uShadow = 0
+    /** The uniform and attribute locations of one program: the camera one (external texture) or the still one (2D texture). */
+    private class Prog(val id: Int) {
+        val aPos = GLES20.glGetAttribLocation(id, "aPos"); val aUv = GLES20.glGetAttribLocation(id, "aUv")
+        val uTex = GLES20.glGetUniformLocation(id, "uTex"); val uSize = GLES20.glGetUniformLocation(id, "uSize")
+        val uRadius = GLES20.glGetUniformLocation(id, "uRadius"); val uBorder = GLES20.glGetUniformLocation(id, "uBorder")
+        val uSampler = GLES20.glGetUniformLocation(id, "uSampler"); val uSolid = GLES20.glGetUniformLocation(id, "uSolid")
+        val uColor = GLES20.glGetUniformLocation(id, "uColor"); val uMode = GLES20.glGetUniformLocation(id, "uMode")
+        val uCell = GLES20.glGetUniformLocation(id, "uCell"); val uBorderColor = GLES20.glGetUniformLocation(id, "uBorderColor")
+        val uShadow = GLES20.glGetUniformLocation(id, "uShadow")
+    }
+    private var camProg: Prog? = null
+    private var stillProg: Prog? = null
+    private fun use(p: Prog) {
+        GLES20.glUseProgram(p.id)
+        program = p.id; aPos = p.aPos; aUv = p.aUv; uTex = p.uTex; uSize = p.uSize; uRadius = p.uRadius; uBorder = p.uBorder; uSampler = p.uSampler
+        uSolid = p.uSolid; uColor = p.uColor; uMode = p.uMode; uCell = p.uCell; uBorderColor = p.uBorderColor; uShadow = p.uShadow
+        GLES20.glUniform1i(uSampler, 0)
+    }
     // animated layout change
     private var lastSpec: LayoutSpec? = null
     private var fromSpec: LayoutSpec? = null
@@ -59,8 +77,14 @@ class GlCompositor {
         val st4 = FloatArray(16)
         val frames = AtomicInteger(0)
         @Volatile var fps = 0f
+        /** uptimeMillis of the last frame, 0 before the first one. */
+        @Volatile var lastFrameMs = 0L
         var windowStart = 0L
         var windowFrames = 0
+        /** A still picture shown in place of the camera (two shots: the scene stays while the front camera runs). GL thread only. */
+        var stillTex = 0
+        var stillW = 0
+        var stillH = 0
     }
     private val sources = mapOf(Cam.BACK to Source(), Cam.FRONT to Source())
 
@@ -102,16 +126,92 @@ class GlCompositor {
     private class PhotoRequest(val w: Int, val h: Int, val done: (Bitmap?) -> Unit)
     private var ticking = false
 
+    /**
+     * Forget the frames [cam] delivered so far. Called when a camera is bound: a camera that cannot be opened never asks
+     * for a surface, so without this the counters of the binding before it would look like a camera that runs.
+     */
+    fun expectFrames(cam: Cam) { val src = sources.getValue(cam); src.frames.set(0); src.lastFrameMs = 0L; src.fps = 0f }
+
+    /** Milliseconds since [cam] last delivered a frame (a camera that Android or another app took away stops delivering). */
+    fun frameAgeMs(cam: Cam): Long = if (debugNoFrames) Long.MAX_VALUE else sources.getValue(cam).lastFrameMs.let { if (it == 0L) Long.MAX_VALUE else SystemClock.uptimeMillis() - it }
+
     /** Frames received from [cam] since it was bound; used by the black-frame watchdog. */
-    fun framesFrom(cam: Cam): Int = sources.getValue(cam).frames.get()
+    fun framesFrom(cam: Cam): Int = if (debugNoFrames) 0 else sources.getValue(cam).frames.get()
 
     /** False when EGL or the shaders could not be set up; the controller then falls back instead of showing black. */
     @Volatile var failed = false
         private set
 
-    init { handler.post { try { initGl() } catch (t: Throwable) { failed = true; released = true } } }
+    init { if (com.bumustudios.dualcam.BuildConfig.DEBUG) debugLast = this; handler.post { try { initGl() } catch (t: Throwable) { failed = true; released = true } } }
 
     // ------------------------------------------------------------------------------------------ camera side
+
+    /** GL thread: a fresh SurfaceTexture on [cam]'s texture, counting frames; the old one is released. */
+    private fun attach(cam: Cam, w: Int, h: Int): SurfaceTexture {
+        val src = sources.getValue(cam)
+        src.st?.release()
+        src.hasFrame = false; src.newFrame = false; src.frames.set(0); src.fps = 0f; src.windowStart = 0L; src.windowFrames = 0; src.lastFrameMs = 0L
+        val st = SurfaceTexture(texIds[cam.ordinal])
+        st.setDefaultBufferSize(w, h)
+        st.setOnFrameAvailableListener({
+            src.newFrame = true; src.frames.incrementAndGet()
+            val now = SystemClock.uptimeMillis()
+            src.lastFrameMs = now
+            if (src.windowStart == 0L) src.windowStart = now
+            src.windowFrames++
+            if (now - src.windowStart >= 1000) { src.fps = src.windowFrames * 1000f / (now - src.windowStart); src.windowStart = now; src.windowFrames = 0 }
+        }, handler)
+        src.st = st
+        return st
+    }
+
+    /**
+     * A surface on [cam]'s texture for a camera opened directly with Camera2 (the "try both cameras" path), [w]x[h] in sensor
+     * orientation. [ready] runs on the GL thread with the surface, or null when the compositor is gone. Give it back with
+     * [closeDirectSurface] after the camera is closed.
+     */
+    fun openDirectSurface(cam: Cam, w: Int, h: Int, ready: (Surface?) -> Unit) = handler.post {
+        if (released) { ready(null); return@post }
+        sources.getValue(cam).size = Size(w, h)
+        val st = attach(cam, w, h)
+        val surface = Surface(st)
+        directSurfaces[cam]?.release()
+        directSurfaces[cam] = surface
+        ready(surface)
+    }
+
+    fun closeDirectSurface(cam: Cam) = handler.post {
+        directSurfaces.remove(cam)?.release()
+        val src = sources.getValue(cam)
+        src.st?.release(); src.st = null; src.hasFrame = false; src.fps = 0f
+    }
+    private val directSurfaces = HashMap<Cam, Surface>()
+
+    /**
+     * Shows [bitmap] in [cam]'s window instead of the camera (null: the camera again). Two shots uses it: the scene that was
+     * just taken stays as the big picture while the front camera runs in the small window. The compositor keeps its own copy.
+     */
+    fun setStill(cam: Cam, bitmap: Bitmap?) {
+        val copy = bitmap?.let { b ->
+            val scale = minOf(1f, 1600f / maxOf(b.width, b.height))
+            if (scale < 1f) Bitmap.createScaledBitmap(b, (b.width * scale).toInt(), (b.height * scale).toInt(), true) else b.copy(Bitmap.Config.ARGB_8888, false)
+        }
+        handler.post {
+            val src = sources.getValue(cam)
+            if (src.stillTex != 0) { GLES20.glDeleteTextures(1, intArrayOf(src.stillTex), 0); src.stillTex = 0 }
+            if (copy != null && !released) {
+                val t = IntArray(1); GLES20.glGenTextures(1, t, 0)
+                GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, t[0])
+                GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR)
+                GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_LINEAR)
+                GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE)
+                GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE)
+                android.opengl.GLUtils.texImage2D(GLES20.GL_TEXTURE_2D, 0, copy, 0)
+                src.stillTex = t[0]; src.stillW = copy.width; src.stillH = copy.height
+            }
+            copy?.recycle()
+        }
+    }
 
     /** A CameraX [Preview.SurfaceProvider] that hands the camera a surface backed by this compositor's texture of [cam]. */
     fun surfaceProvider(cam: Cam): Preview.SurfaceProvider = Preview.SurfaceProvider { request: SurfaceRequest ->
@@ -120,18 +220,7 @@ class GlCompositor {
         request.setTransformationInfoListener(glExecutor) { info -> src.rotation = info.rotationDegrees }
         handler.post {
             if (released) { request.willNotProvideSurface(); return@post }
-            src.st?.release()
-            src.hasFrame = false; src.newFrame = false; src.frames.set(0)
-            val st = SurfaceTexture(texIds[cam.ordinal])
-            st.setDefaultBufferSize(request.resolution.width, request.resolution.height)
-            st.setOnFrameAvailableListener({
-                src.newFrame = true; src.frames.incrementAndGet()
-                val now = SystemClock.uptimeMillis()
-                if (src.windowStart == 0L) src.windowStart = now
-                src.windowFrames++
-                if (now - src.windowStart >= 1000) { src.fps = src.windowFrames * 1000f / (now - src.windowStart); src.windowStart = now; src.windowFrames = 0 }
-            }, handler)
-            src.st = st
+            val st = attach(cam, request.resolution.width, request.resolution.height)
             val surface = Surface(st)
             request.provideSurface(surface, glExecutor) {
                 surface.release()
@@ -200,7 +289,7 @@ class GlCompositor {
             if (display != EGL14.EGL_NO_DISPLAY) {
                 EGL14.eglMakeCurrent(display, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_CONTEXT)
                 destroySurface(pbuffer)
-                if (program != 0) GLES20.glDeleteProgram(program)
+                camProg?.let { GLES20.glDeleteProgram(it.id) }; stillProg?.let { GLES20.glDeleteProgram(it.id) }
                 EGL14.eglDestroyContext(display, context)
                 EGL14.eglTerminate(display)
             }
@@ -236,14 +325,9 @@ class GlCompositor {
             GLES20.glTexParameteri(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE)
             GLES20.glTexParameteri(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE)
         }
-        program = buildProgram(VERTEX, FRAGMENT)
-        aPos = GLES20.glGetAttribLocation(program, "aPos"); aUv = GLES20.glGetAttribLocation(program, "aUv")
-        uTex = GLES20.glGetUniformLocation(program, "uTex"); uSize = GLES20.glGetUniformLocation(program, "uSize")
-        uRadius = GLES20.glGetUniformLocation(program, "uRadius"); uBorder = GLES20.glGetUniformLocation(program, "uBorder")
-        uSampler = GLES20.glGetUniformLocation(program, "uSampler")
-        uSolid = GLES20.glGetUniformLocation(program, "uSolid"); uColor = GLES20.glGetUniformLocation(program, "uColor")
-        uMode = GLES20.glGetUniformLocation(program, "uMode"); uCell = GLES20.glGetUniformLocation(program, "uCell")
-        uBorderColor = GLES20.glGetUniformLocation(program, "uBorderColor"); uShadow = GLES20.glGetUniformLocation(program, "uShadow")
+        camProg = Prog(buildProgram(VERTEX, FRAGMENT))
+        // the same shader for a still picture: an ordinary 2D texture instead of the camera's external one
+        stillProg = Prog(buildProgram(VERTEX, FRAGMENT.replace("#extension GL_OES_EGL_image_external : require", "").replace("samplerExternalOES", "sampler2D")))
         startTicking()
     }
 
@@ -273,7 +357,7 @@ class GlCompositor {
         val spec = layout
         trackLayout(spec)
         val frameTurn = turn
-        val any = testPattern != null || debugTestPattern != null || sources.values.any { it.hasFrame }
+        val any = testPattern != null || debugTestPattern != null || sources.values.any { it.hasFrame || it.stillTex != 0 }
         photoRequest?.let { req ->
             photoRequest = null
             req.done(if (any) renderToBitmap(req.w, req.h, spec, frameTurn) else null)
@@ -341,12 +425,10 @@ class GlCompositor {
         GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT)
         GLES20.glEnable(GLES20.GL_BLEND)
         GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA)
-        GLES20.glUseProgram(program)
         GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
-        GLES20.glUniform1i(uSampler, 0)
         val pattern = testPattern ?: debugTestPattern
-        GLES20.glUniform1f(uSolid, if (pattern != null) 1f else 0f)
-        if (pattern != null) GLES20.glUniform4f(uColor, ((pattern shr 16) and 0xFF) / 255f, ((pattern shr 8) and 0xFF) / 255f, (pattern and 0xFF) / 255f, 1f)
+        val cp = camProg ?: return
+        val sp = stillProg ?: return
         val slots = when (content) {
             Content.Composite -> compositeSlots(spec, fw, fh)
             is Content.Camera -> listOf(Slot(content.cam, NRect(0f, 0f, 1f, 1f), SlotShape.RECT, 0f, 0f))
@@ -359,14 +441,20 @@ class GlCompositor {
             // simulation: the front slot reads the back camera's texture
             val srcCam = if (simulateDual) simulateSource else slot.cam
             val src = sources.getValue(srcCam)
-            if (!src.hasFrame && pattern == null) continue
+            val still = src.stillTex != 0 && pattern == null
+            if (!src.hasFrame && !still && pattern == null) continue
             val pw = slot.rect.w * fw; val ph = slot.rect.h * fh
             val mirror = slot.cam == Cam.FRONT && mirrorFront
+            use(if (still) sp else cp)
+            GLES20.glUniform1f(uSolid, if (pattern != null) 1f else 0f)
+            if (pattern != null) GLES20.glUniform4f(uColor, ((pattern shr 16) and 0xFF) / 255f, ((pattern shr 8) and 0xFF) / 255f, (pattern and 0xFF) / 255f, 1f)
             // The SurfaceTexture transform already carries the buffer-to-upright turn for a ROTATION_0 preview (seen on the emulator:
             // rotationDegrees 90 and a transform with a 90 degree turn in it), so only the landscape frame turn is added here.
-            val picture = TexMath.pictureMatrix(mirror, uprightW(src), uprightH(src), pw / ph, frameTurn)
-            val m = Affine(src.st4).times(Affine(picture)).m
-            GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, texIds[srcCam.ordinal])
+            val picture = TexMath.pictureMatrix(mirror, if (still) src.stillW else uprightW(src), if (still) src.stillH else uprightH(src), pw / ph, frameTurn)
+            // a still is already upright; its first row is the top of the picture, so picture v (up) becomes 1 - v
+            val m = Affine(if (still) STILL_ST else src.st4).times(Affine(picture)).m
+            if (still) GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, src.stillTex)
+            else GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, texIds[srcCam.ordinal])
             GLES20.glUniformMatrix4fv(uTex, 1, false, m, 0)
             GLES20.glUniform2f(uSize, pw, ph)
             GLES20.glUniform1f(uRadius, slot.radiusPx)
@@ -485,7 +573,13 @@ class GlCompositor {
         private const val EGL_RECORDABLE_ANDROID = 0x3142
         /** Instrumented tests only (debug builds): a solid colour instead of the cameras, in every compositor. */
         @Volatile var debugTestPattern: Int? = null
+        /** Instrumented tests only: every watchdog sees a camera that delivers nothing, as when the camera is taken away. */
+        @Volatile var debugNoFrames = false
+        /** Debug builds only: the newest compositor, so that the store pictures can show a sample photograph in a window. */
+        @Volatile var debugLast: GlCompositor? = null
         private const val TRANSITION_MS = 300L
+        /** Column-major: s = u, t = 1 - v. */
+        private val STILL_ST = floatArrayOf(1f, 0f, 0f, 0f, 0f, -1f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 1f, 0f, 1f)
         private const val MODE_CAMERA = 0
         private const val MODE_PIXELATE = 1
         private const val MODE_BLUR = 2

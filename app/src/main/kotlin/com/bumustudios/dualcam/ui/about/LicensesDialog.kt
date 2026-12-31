@@ -56,6 +56,11 @@ private val ATTRIBUTIONS = listOf(
         "Google APIs Terms of Service — developers.google.com/terms",
     ),
     Attribution("Kotlin, kotlinx.coroutines, Guava listenablefuture", "Apache License 2.0"),
+    // The sample picture on the first screen is made of two photographs, both dedicated to the public domain (docs/ASSETS.md).
+    Attribution(
+        "First screen picture: \"The Wind off the mountain\" and \"Brewer Street photographer\", from Unsplash by way of Wikimedia Commons",
+        "CC0 1.0 Universal, public domain dedication — creativecommons.org/publicdomain/zero/1.0",
+    ),
 )
 
 /** The licence bodies bundled in `assets/licenses/`, keyed by the name shown in the list. */

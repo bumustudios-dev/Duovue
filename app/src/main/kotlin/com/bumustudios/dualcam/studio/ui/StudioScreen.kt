@@ -59,6 +59,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.asImageBitmap
@@ -76,6 +77,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.bumustudios.dualcam.R
 import com.bumustudios.dualcam.studio.ExportKind
+import com.bumustudios.dualcam.ui.theme.DuoLime
 import com.bumustudios.dualcam.studio.Handle
 import com.bumustudios.dualcam.studio.Recompose
 import com.bumustudios.dualcam.studio.StudioAspect
@@ -97,7 +99,11 @@ fun StudioScreen(vm: StudioViewModel, onClose: () -> Unit, onPair: (android.net.
                 Text(stringResource(R.string.studio_title), style = MaterialTheme.typography.titleLarge, color = Color.White)
             }
             when (val ph = ui.phase) {
-                StudioPhase.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text(stringResource(R.string.studio_loading), color = Color.White) }
+                // the video's own first picture while it is opened: never a black page
+                StudioPhase.Loading -> Column(Modifier.fillMaxSize().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center) {
+                    Box(Modifier.fillMaxWidth(0.5f).aspectRatio(9f / 16f).clip(RoundedCornerShape(18.dp)).background(EditorPanel)) { Poster(vm) }
+                    Text(stringResource(R.string.studio_loading), color = Color.White, modifier = Modifier.padding(top = 16.dp))
+                }
                 is StudioPhase.Failed -> Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) { Text(stringResource(R.string.studio_open_failed), color = Color.White) }
                 else -> Editor(vm, ui, isPro, onPair)
             }
@@ -147,6 +153,10 @@ private fun Editor(vm: StudioViewModel, ui: StudioUi, isPro: Boolean, onPair: (a
             var size by remember { mutableStateOf(IntSize.Zero) }
             Box(Modifier.aspectRatio(ui.previewAspect, matchHeightConstraintsFirst = ui.previewAspect < 1f).clip(RoundedCornerShape(8.dp)).background(Color.Black).onSizeChanged { size = it }) {
                 PreviewSurface(vm)
+                // until the player has drawn its first frame the poster covers the empty surface
+                var drawn by remember { mutableStateOf(false) }
+                androidx.compose.runtime.LaunchedEffect(Unit) { while (!drawn) { if ((vm.player?.framesShown ?: 0) > 0) drawn = true else kotlinx.coroutines.delay(40) } }
+                if (!drawn) Poster(vm)
                 if (ui.relayout) PipGestureLayer(seg.layout, size) { change, _ -> vm.updateLayout(position, change) }
             }
         }
@@ -169,7 +179,10 @@ private fun Editor(vm: StudioViewModel, ui: StudioUi, isPro: Boolean, onPair: (a
         // ---- timeline
         Timeline(ui, position, onMove = vm::moveTo, modifier = Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 16.dp))
 
-        Column(Modifier.fillMaxWidth().heightIn(max = 300.dp).verticalScroll(rememberScrollState()).padding(horizontal = 12.dp)) {
+        // the controls scroll; a soft fade at the lower edge says there is more, instead of a line cut in half
+        Box(Modifier.fillMaxWidth().heightIn(max = 300.dp)) {
+        val scroll = rememberScrollState()
+        Column(Modifier.fillMaxWidth().verticalScroll(scroll).padding(horizontal = 12.dp).padding(bottom = 16.dp)) {
             // ---- trim
             TrimPoint(R.string.studio_start, ui.trim.inUs - frames.first, ui.active == Handle.IN, Modifier.fillMaxWidth().padding(top = 8.dp),
                 onMinus = { vm.nudge(Handle.IN, -1) }, onPlus = { vm.nudge(Handle.IN, 1) }, onHere = { vm.setHere(Handle.IN) })
@@ -224,6 +237,9 @@ private fun Editor(vm: StudioViewModel, ui: StudioUi, isPro: Boolean, onPair: (a
             }
         }
 
+        if (scroll.canScrollForward) Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(56.dp).background(Brush.verticalGradient(listOf(Color.Transparent, EditorBg))))
+        }
+
         // ---- save
         Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             OutlinedButton(onClick = vm::exportQuick, enabled = !TimelineMath.isFull(frames, ui.trim), modifier = Modifier.weight(1f)) {
@@ -231,10 +247,21 @@ private fun Editor(vm: StudioViewModel, ui: StudioUi, isPro: Boolean, onPair: (a
             }
             Button(onClick = vm::exportStudio, modifier = Modifier.weight(1f)) {
                 Text(stringResource(R.string.studio_save))
-                if (!isPro && !ui.freeCompose) { Spacer(Modifier.width(6.dp)); ProTag() }
+                if (!isPro && !ui.freeCompose) { Spacer(Modifier.width(6.dp)); ProTag(onLime = true) }
             }
         }
     }
+}
+
+/** The first picture of the opened video, from the phone's own thumbnail of it. */
+@Composable
+private fun Poster(vm: StudioViewModel) {
+    val ctx = LocalContext.current
+    val uri = vm.opened
+    val bmp by androidx.compose.runtime.produceState<android.graphics.Bitmap?>(null, uri) {
+        value = if (uri == null) null else kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { com.bumustudios.dualcam.camera.Thumbs.load(ctx, uri, true, 480) }
+    }
+    bmp?.let { androidx.compose.foundation.Image(it.asImageBitmap(), null, contentScale = androidx.compose.ui.layout.ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
 }
 
 @Composable
@@ -258,7 +285,7 @@ private fun TrimPoint(label: Int, us: Long, active: Boolean, modifier: Modifier,
     val small = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
     val minus = stringResource(R.string.studio_minus_frame); val plus = stringResource(R.string.studio_plus_frame)
     Row(
-        modifier.clip(RoundedCornerShape(12.dp)).background(if (active) Color(0x339FA8FF) else EditorPanel).padding(start = 12.dp, end = 4.dp),
+        modifier.clip(RoundedCornerShape(12.dp)).background(if (active) DuoLime.copy(alpha = 0.16f) else EditorPanel).padding(start = 12.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(stringResource(label), color = Color.White, style = MaterialTheme.typography.labelLarge, maxLines = 1)
@@ -316,7 +343,7 @@ private fun Timeline(ui: StudioUi, position: Long, onMove: (Handle, Long) -> Uni
             val dim = Color(0xB3000000)
             drawRect(dim, Offset.Zero, Size(xi.coerceAtLeast(0f), h))
             drawRect(dim, Offset(xo, 0f), Size((size.width - xo).coerceAtLeast(0f), h))
-            val accent = Color(0xFFFFC94D)
+            val accent = DuoLime
             drawRect(accent, Offset(xi, 0f), Size((xo - xi).coerceAtLeast(0f), 3.dp.toPx()))
             drawRect(accent, Offset(xi, h - 3.dp.toPx()), Size((xo - xi).coerceAtLeast(0f), 3.dp.toPx()))
             val hw = 10.dp.toPx()

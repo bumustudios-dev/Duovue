@@ -69,6 +69,10 @@ class StudioPlayer(
         }
     }
 
+    /** Frames drawn on the screen so far: the editor keeps the video's poster up until the first one. */
+    @Volatile var framesShown = 0
+        private set
+
     fun setSurface(surface: Surface?, w: Int, h: Int) = gl.post {
         val e = egl ?: return@post
         e.destroy(screen); screen = EGL14.EGL_NO_SURFACE
@@ -174,7 +178,7 @@ class StudioPlayer(
         r.draw(plan(t, screenW, screenH), screenW, screenH) { cam ->
             decoders[cam]?.tex()?.let { tex -> if (cam == Cam.FRONT && mirror) Tex(tex.id, tex.st4, tex.uprightW, tex.uprightH, true) else tex }
         }
-        e.swap(screen)
+        e.swap(screen); framesShown++
         e.makeCurrentPbuffer()
     }
 

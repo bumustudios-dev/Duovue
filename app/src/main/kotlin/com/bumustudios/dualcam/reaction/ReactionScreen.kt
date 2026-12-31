@@ -88,12 +88,13 @@ fun ReactionScreen(vm: ReactionViewModel, onClose: () -> Unit, onFlip: () -> Uni
             Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onClose, enabled = idle) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.cd_back), tint = Color.White) }
                 if (busy) RecBadge(ui.elapsedMs, ui.take == TakeState.PAUSED)
-                else Text(stringResource(R.string.reaction_title), style = MaterialTheme.typography.titleLarge, color = Color.White)
+                else Text(stringResource(if (ui.twoTake) R.string.take_2 else R.string.reaction_title), style = MaterialTheme.typography.titleLarge, color = Color.White)
                 Spacer(Modifier.weight(1f))
-                if (idle && ui.clip != null) IconButton(onClick = ::pick) { Icon(Icons.Rounded.VideoLibrary, stringResource(R.string.reaction_change_clip), tint = Color.White) }
-                if (idle) IconButton(onClick = onFlip) { Icon(Icons.Rounded.Cameraswitch, stringResource(R.string.reaction_flip_camera), tint = Color.White) }
+                if (idle && ui.clip != null && !ui.twoTake) IconButton(onClick = ::pick) { Icon(Icons.Rounded.VideoLibrary, stringResource(R.string.reaction_change_clip), tint = Color.White) }
+                if (idle && !ui.twoTake) IconButton(onClick = onFlip) { Icon(Icons.Rounded.Cameraswitch, stringResource(R.string.reaction_flip_camera), tint = Color.White) }
             }
-            if (idle && ui.clip != null) {
+            if (ui.twoTake) Text(stringResource(R.string.take_2_hint), color = Color.White, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+            if (idle && ui.clip != null && !ui.twoTake) {
                 LayoutPicker(ui.layout, onChange = vm::setLayout, modifier = Modifier.padding(horizontal = 12.dp), swapLabel = stringResource(R.string.reaction_swap))
             }
 
@@ -113,6 +114,7 @@ fun ReactionScreen(vm: ReactionViewModel, onClose: () -> Unit, onFlip: () -> Uni
                     if (ui.clip != null && idle) PipGestureLayer(ui.layout, size) { change, _ -> vm.setLayout(change) }
                     if (ui.clip == null) PickCard(Modifier.align(Alignment.Center), onPick = ::pick)
                     if (ui.clipFailed) Text(stringResource(R.string.reaction_clip_failed), color = Color.White, modifier = Modifier.align(Alignment.Center).padding(24.dp))
+                    if (ui.cameraWaiting) Text(stringResource(R.string.msg_camera_waiting), color = Color.White, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.align(Alignment.BottomCenter).padding(20.dp).background(Color(0x99000000), androidx.compose.foundation.shape.RoundedCornerShape(14.dp)).padding(horizontal = 14.dp, vertical = 10.dp))
                     if (ui.take == TakeState.COUNTDOWN) {
                         Text(
                             "${ui.countdown}", color = Color.White, fontSize = 96.sp, fontWeight = FontWeight.Bold,
@@ -154,7 +156,7 @@ fun ReactionScreen(vm: ReactionViewModel, onClose: () -> Unit, onFlip: () -> Uni
                             RecordButton(enabled = ui.clip != null && !ui.clipFailed, countdown = ui.take == TakeState.COUNTDOWN) {
                                 if (ui.take == TakeState.COUNTDOWN) vm.cancelCountdown() else vm.record()
                             }
-                            if (!isPro) ProTag()
+                            if (!isPro && !ui.twoTake) ProTag()
                         }
                     }
                     TakeState.RECORDING, TakeState.PAUSED -> {
@@ -167,7 +169,7 @@ fun ReactionScreen(vm: ReactionViewModel, onClose: () -> Unit, onFlip: () -> Uni
             }
         }
 
-        ui.saved?.let { uri ->
+        if (!ui.twoTake) ui.saved?.let { uri ->
             SavedChip(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 120.dp)) {
                 runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, "video/mp4").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)) }
                 vm.clearSaved()

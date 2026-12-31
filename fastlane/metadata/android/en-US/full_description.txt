@@ -1,36 +1,44 @@
-Duovue takes a photo or records a video with the front camera and the back camera at the same time and saves one picture or one video that shows both.
+Dual camera for the moment and for you: Duovue puts the front camera and the back camera into one photo or one video. What you see, and your face while you see it.
 
-Private by design
-- Duovue has no internet permission. It cannot connect to the internet, so it cannot upload your photos or videos, track you or show ads.
-- Photos and videos are saved only in your phone's Gallery (Pictures/Duovue and Movies/Duovue). Nothing leaves your phone unless you share it yourself.
-- No account. No analytics. No crash reporting service. No watermark.
-- The source code is public (GPL-3.0), and the app can be checked against it.
+Whoever takes the picture is usually missing from it. With Duovue you are in it too: at the lake, at the night market, when the candles are blown out.
 
-Choose how it looks
-- Picture in picture: a small window you can drag to any corner, pinch to resize, round or rounded square. Tap it to swap which camera is big.
-- Top and bottom, left and right, or one camera full frame. Switch layouts while you record.
-- 9:16 or 16:9 (hold the phone sideways).
+ONE TAP: THE SCENE, THEN YOU
+Tap once. The back camera takes the scene, a short count follows, then the front camera takes you. Duovue joins the two into one picture. This works on every phone with a front and a back camera.
+Some phones can run both cameras at the same moment. Duovue checks yours, tells you what it can do and uses both at once where that is possible.
 
-Camera basics
-- Zoom, light, tap to focus and expose, hold to lock focus and exposure.
-- 3 and 10 second timer, volume keys and Bluetooth selfie remotes as the shutter, grid, dim screen for long takes, sound level meter.
-- Video with sound, 30 frames per second, 1080p where the phone supports it and 720p otherwise. No time limit other than the space on your phone.
+CHANGE THE LOOK AFTER THE SHOT
+- Window: a small picture in picture, in the corner you like
+- Circle: a round window
+- Stacked: one above the other
+- Side by side: left and right
+- Swap: you large and the scene small, or the other way round
+You change it on the result screen, right after the shot: see the photo first, then decide.
 
-Please read this: two cameras at once is a hardware feature
-Using the front and back camera at the same time is only available on phones whose maker built it in, usually recent phones with Android 11 or later. Duovue checks your phone when it opens, and Settings, "Does my phone support it?" shows the result.
-- If your phone supports it, you get live dual photo and live dual video.
-- If it does not, you get dual photo in two shots (back, then front, joined in your layout) and video with one camera at a time, switching between them while you record.
-- If the second camera cannot start, Duovue says so instead of showing a black picture.
+FRONT AND BACK CAMERA VIDEO
+Film the scene first. Then it plays while the front camera films you: talk over it, or just react. The two takes become one video. The first take can be up to 60 seconds long. On phones that run both cameras at once, you film both sides together.
 
-Included in this build: every Duovue Pro feature, with no purchase code (the Google Play version sells them as a one-time purchase)
-- Each camera saved as its own file next to the combined video, ready for any video editor.
-- Studio: change the layout and trim to the frame after you shoot.
-- Reaction mode: play one of your videos and record yourself next to it.
-- Teleprompter (only on the screen, never in the video), dual timelapse.
-- Microphone choice (wired, USB, Bluetooth), stereo, 48 kHz, gain and noise suppression.
-- Privacy covers: pixelate, blur or cover faces and number plates, in photos and videos.
-- HEVC, higher bitrate, 24, 25 and 60 fps where the phone delivers it; 1:1 and 4:5 frames, frame styles, presets.
+A PHOTO FOR EVERY DAY
+- A gallery by day and a calendar that fills with your pictures
+- The film of the month: a short film from the photos of your days, made on your phone (from 3 days with a photo)
+- A home screen widget that shows a photo from a year ago or a month ago today, or your last one
+- A daily reminder, only if you turn it on
+- Join 2 photos: make one picture from two photos you already have
 
-Duovue is made by BumuStudios. A phone that should work but does not? Use "Send a phone report" in Settings.
+ONLY YOURS
+- No ads
+- No account
+- No watermark
+- No internet permission: Duovue cannot send your pictures anywhere. They leave your phone only when you share them.
+- Photos and videos are in your phone's own gallery, in the folder Duovue. They stay there even if you remove the app.
+
+DUOVUE PRO
+Every Pro feature is included in this build, with no purchase code (the Google Play version sells them as a one-time purchase): a teleprompter, privacy covers for faces and number plates, each camera as its own video, sound controls, dual timelapse, reaction videos and a studio to change the layout of a video afterwards. Some of these tools need a phone that runs both cameras at once; the app shows which ones work on yours.
+
+GOOD TO KNOW
+- The camera permission is for photos and videos. The microphone is only for sound in your videos.
+- A video stops and is saved when you leave the app.
+- Two cameras at the same moment is something the phone itself must be able to do. Where it cannot, Duovue takes two shots, one after the other.
+
+Something does not work on your phone? Write to us with Send feedback in the settings and name the model: it helps us find the cause.
 
 Source code (GPL-3.0-or-later): https://github.com/bumustudios-dev/Duovue

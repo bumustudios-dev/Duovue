@@ -49,8 +49,22 @@ import kotlinx.coroutines.withContext
 
 enum class CaptureMode { PHOTO, VIDEO }
 
+/** Which camera pipeline feeds the screen: both cameras live, one camera with two shots (photo), or one camera (video). */
+enum class Pipe { NONE, DUAL, TWO_SHOT, SINGLE }
+
+/**
+ * A saved picture or video as the result screen shows it. [relook]: both shots of a two-shot photo are still in memory, so
+ * the layout can be changed. [version] changes when the file was written again. [first]: opened by itself after the first save.
+ */
+data class ResultInfo(val uri: Uri, val isVideo: Boolean, val relook: Boolean, val spec: LayoutSpec, val version: Int = 0, val first: Boolean = false)
+
 /** What the sequential dual photo is doing. */
-enum class SeqStage { BACK_READY, FRONT_COUNTDOWN, WORKING }
+/**
+ * BACK_READY: nothing taken yet. WORKING: a still is being taken. After the scene: FRONT_WAIT (the front camera is starting),
+ * FRONT_COUNTDOWN (it runs, the countdown is on), FRONT_FAILED (it did not start or stopped: the scene is kept and the
+ * person can try the front shot again or start over).
+ */
+enum class SeqStage { BACK_READY, FRONT_WAIT, FRONT_COUNTDOWN, WORKING, FRONT_FAILED }
 
 data class UiMessage(@StringRes val res: Int, val arg: String? = null, val id: Long = System.nanoTime())
 
@@ -64,6 +78,32 @@ data class CameraUiState(
      * changes the camera, also while recording; the file keeps going with a short dark moment at the switch.
      */
     val single: Boolean = false,
+    val pipe: Pipe = Pipe.NONE,
+    /** Live dual is being started again after a failed start (an interruption, not a verdict on the phone). */
+    val starting: Boolean = false,
+    /** The camera is held by Android or another app (or stopped): one plain sentence is shown and it is started again by itself. */
+    val waiting: Boolean = false,
+    /** The second shot's scene is taken (kept while the front camera is started, counted down, or tried again). */
+    val sceneKept: Boolean = false,
+    /** "Try both cameras" is running. */
+    val trialRunning: Boolean = false,
+    /** The result screen, when open. */
+    val result: ResultInfo? = null,
+    /** The last save of this visit (the thumbnail opens it). */
+    val lastItem: ResultInfo? = null,
+    /** The thumbnail next to the shutter: the newest picture or video of the app. */
+    val thumb: Bitmap? = null,
+    val relooking: Boolean = false,
+    /** The one quiet offer of "Try both cameras" (after the second saved picture, on a phone that may try). */
+    val offerTrial: Boolean = false,
+    /** Minutes of video that still fit on the phone, shown while recording; -1 = not known. */
+    val minutesLeft: Int = -1,
+    /** One-camera video on a phone with two cameras: after this take the front camera films the second one (two-take video). */
+    val twoTake: Boolean = false,
+    /** The layout a two-take video will get (the layout tray shows it while one camera fills the screen). */
+    val videoLayout: LayoutSpec? = null,
+    /** The first take is saved: the screen opens the second take with it, once. */
+    val launchSecondTake: Uri? = null,
     val mode: CaptureMode = CaptureMode.PHOTO,
     val layout: LayoutSpec = LayoutSpec(),
     val recording: Boolean = false,
@@ -115,7 +155,7 @@ data class CameraUiState(
     val proBlockedPhoto: Boolean = false,
 )
 
-class CameraViewModel(app: Application) : AndroidViewModel(app) {
+class CameraViewModel(app: Application) : AndroidViewModel(app), CameraHub.Client {
     private val prefs = Prefs.get(app)
     private val main = Handler(Looper.getMainLooper())
     private val sound by lazy { MediaActionSound().also { it.load(MediaActionSound.SHUTTER_CLICK); it.load(MediaActionSound.START_VIDEO_RECORDING); it.load(MediaActionSound.STOP_VIDEO_RECORDING) } }
@@ -142,7 +182,21 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
     private var seqBack: Bitmap? = null
     private var seqJob: Job? = null
     private var lastOwner: LifecycleOwner? = null
-    private var previewSurfaceProvider: Preview.SurfaceProvider? = null
+    private var facts: CameraFacts? = null
+    /** What the probe found, before a passed trial lifts it. */
+    private var probed: DualSupport = DualSupport.Checking
+    private var trial = TrialRecord()
+    private var direct: DirectDual? = null
+    /** Failed starts of live dual in this visit, and how far the stream size was stepped down for the next try. */
+    private var failures = 0
+    private var stepDown = 0
+    /** Live dual gave up for this visit; the next visit tries again. */
+    private var twoShotsForNow = false
+    private var retryJob: Job? = null
+    /** Both shots of the last two-shot photo (front is null for a one-camera picture), kept for "Change the look". */
+    private var pair: Pair<Bitmap, Bitmap?>? = null
+    private var pairAspect = OutputAspect.PORTRAIT
+    private var pairTurn = FrameTurn.NONE
     /** The bound cameras and their preview use cases (live: both, or one when simulated; sequential: one). */
     private val cameras = HashMap<Cam, Camera>()
     private val previews = HashMap<Cam, Preview>()
@@ -175,6 +229,7 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
                 }
             }
         }
+        refreshLatest()
     }
 
     /** Frame style, animated layouts and covers into the compositor (what is drawn is what is saved). */
@@ -192,37 +247,64 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
         lastOwner = owner
         viewModelScope.launch {
             val p = provider ?: withContext(Dispatchers.IO) { ProcessCameraProvider.getInstance(getApplication()).get() }.also { provider = it }
-            var support = _ui.value.support
-            if (support == DualSupport.Checking) {
-                support = withContext(Dispatchers.Default) { ConcurrentSupport.probe(getApplication()) }
-                // CameraX has its own list; both must agree
-                if (support is DualSupport.Supported && runCatching { p.availableConcurrentCameraInfos.isEmpty() }.getOrDefault(true)) {
-                    support = DualSupport.Unsupported(UnsupportedReason.NO_PAIR)
+            if (_ui.value.support == DualSupport.Checking) {
+                facts = withContext(Dispatchers.Default) { ConcurrentSupport.facts(getApplication()) }
+                var found = withContext(Dispatchers.Default) { ConcurrentSupport.probe(getApplication()) }
+                // CameraX keeps its own list and binds only pairs on it; a pair it does not know goes the direct way, if the person tries it
+                if (found is DualSupport.Supported && runCatching { p.availableConcurrentCameraInfos.isEmpty() }.getOrDefault(true)) {
+                    found = DualSupport.Unsupported(UnsupportedReason.NO_PAIR, canTry = Build.VERSION.SDK_INT >= 30)
                 }
+                probed = found
+                val stored = prefs.trial
+                trial = TrialPolicy.atStart(stored, Build.FINGERPRINT)
+                if (trial != stored) prefs.trial = trial
+                val support = TrialPolicy.effective(found, trial)
                 _ui.update { it.copy(support = support) }
                 DeviceCaps.liveDual = support is DualSupport.Supported
                 DeviceCaps.reason = (support as? DualSupport.Unsupported)?.reason?.name
                 streamFullHd = support is DualSupport.Supported && support.fullHd && !fullHdFailed
             }
-            bindForSupport(owner)
+            collectTwoTake()
+            JoinRequest.pending?.let { (a, b) -> JoinRequest.pending = null; joinPhotos(a, b) }
+            // a new visit: live dual is tried again, whatever happened last time
+            failures = 0; stepDown = 0; twoShotsForNow = false
+            val s = _ui.value.support
+            if (prefs.trialRequested && Build.VERSION.SDK_INT >= 30 && s is DualSupport.Unsupported && s.canTry && !simulate()) runTrial()
+            else { prefs.trialRequested = false; bindForSupport(owner) }
         }
     }
 
     private fun simulate() = BuildConfig.DEBUG && prefs.simulateDual.value
+
+    /** Both cameras can run together right now (the phone can, and it has not failed in this visit), or the debug simulation is on. */
+    private fun dualNow(): Boolean = simulate() || (_ui.value.support is DualSupport.Supported && !twoShotsForNow)
 
     private fun bindForSupport(owner: LifecycleOwner) {
         val s = _ui.value.support
         compositor.simulateDual = simulate()
         compositor.simulateSource = if (prefs.simulateFront) Cam.FRONT else Cam.BACK
         compositor.mirrorSaved = prefs.mirrorSaved.value
-        if (s is DualSupport.Supported || (s is DualSupport.Unsupported && simulate())) bindLive(owner, s is DualSupport.Supported)
-        else if (s is DualSupport.Unsupported && _ui.value.mode == CaptureMode.VIDEO && canSingle(s)) bindSingle(owner, singleCam)
-        else bindSequential(owner)
+        restoreLayout()
+        when {
+            simulate() -> bindLive(owner, real = false)
+            s is DualSupport.Supported && !twoShotsForNow -> if (s.direct && Build.VERSION.SDK_INT >= 30) bindDirect(forTrial = false) else bindLive(owner, real = true)
+            _ui.value.mode == CaptureMode.VIDEO && (hasBack() || hasFront()) -> bindSingle(owner, singleCam)
+            else -> bindTwoShot(owner, front = false)
+        }
     }
 
-    /** Video on a phone without live dual needs at least one camera; photo keeps the two-shot dual photo. */
-    private fun canSingle(s: DualSupport.Unsupported) = s.hasBack || s.hasFront
+    private fun hasBack() = facts?.backId != null
+    private fun hasFront() = facts?.frontId != null
     private var singleCam = Cam.BACK
+
+    /** One-camera video changes the layout to "one camera" without storing it; every other pipeline gets the person's layout back. */
+    private fun restoreLayout() {
+        val saved = layoutBeforeSingle ?: return
+        layoutBeforeSingle = null
+        _ui.update { it.copy(twoTake = false, videoLayout = null) }
+        setLayout({ it.copy(mode = saved.mode, swapped = saved.swapped) }, persist = false)
+    }
+    private var layoutBeforeSingle: LayoutSpec? = null
 
     /**
      * Quick-switch video (phones without live dual): one camera feeds the compositor, shown full frame. Everything the
@@ -230,32 +312,89 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
      */
     private fun bindSingle(owner: LifecycleOwner, cam0: Cam) {
         val p = provider ?: return
-        val s = _ui.value.support as? DualSupport.Unsupported
-        val cam = if (cam0 == Cam.BACK && s?.hasBack == false) Cam.FRONT else if (cam0 == Cam.FRONT && s?.hasFront == false) Cam.BACK else cam0
+        val mine = layoutBeforeSingle ?: _ui.value.layout
+        // With two cameras and a two-sided layout this is the first take of a two-take video: the scene, with the back camera.
+        // With the "one camera" layout it is the switch-while-recording video of 2.0.
+        val twoTake = hasBack() && hasFront() && mine.mode != LayoutMode.SINGLE
+        val wanted = if (twoTake) Cam.BACK else cam0
+        val cam = if (wanted == Cam.BACK && !hasBack()) Cam.FRONT else if (wanted == Cam.FRONT && !hasFront()) Cam.BACK else wanted
         singleCam = cam
         val gen = ++bindGeneration
         try {
-            p.unbindAll()
+            takeCameras(p)
             imageCapture = null
             cameras.clear(); previews.clear()
             compositor.simulateDual = false
+            compositor.setStill(Cam.BACK, null)
             val camera = p.bindToLifecycle(owner, selector(cam), previewFor(cam))
             cameras[cam] = camera
+            layoutBeforeSingle = mine
             setLayout({ it.copy(mode = LayoutMode.SINGLE, swapped = cam == Cam.FRONT, pipOverride = null) }, persist = false)
-            _ui.update { it.copy(live = true, single = true, hasFrames = it.recording, aeAfLocked = false, torchOn = false) }
+            _ui.update { it.copy(live = true, single = true, pipe = Pipe.SINGLE, twoTake = twoTake, videoLayout = mine, simulated = false, starting = false, hasFrames = it.recording, aeAfLocked = false, torchOn = false) }
             refreshCameraInfo()
-            viewModelScope.launch {
-                var waited = 0
-                while (gen == bindGeneration && waited < 3000) {
-                    delay(100); waited += 100
-                    if (compositor.framesFrom(cam) > 0) { _ui.update { it.copy(hasFrames = true) }; return@launch }
-                }
-                if (gen == bindGeneration && !_ui.value.recording) _ui.update { it.copy(message = UiMessage(R.string.msg_camera_failed)) }
-            }
+            watchCamera(gen, listOf(singleCam), LivePolicy.FRONT_START_MS) {}
         } catch (t: Throwable) {
-            if (gen == bindGeneration) _ui.update { it.copy(message = UiMessage(R.string.msg_camera_failed)) }
+            cameraLost(gen)
         }
     }
+
+    /**
+     * The frame watchdog of every pipeline with one camera (two shots, the second shot, one-camera video) and, once it runs,
+     * of live dual: [cams] must deliver a first frame within [startMs] ([onStarted] then runs once) and keep delivering.
+     * A camera that Android or another app takes away simply stops delivering; without this the preview stood still on
+     * its last frame with no word (2.0.2, and 3.0 before this fix).
+     */
+    private fun watchCamera(gen: Int, cams: List<Cam>, startMs: Int, onStarted: () -> Unit) {
+        viewModelScope.launch {
+            var waited = 0
+            while (gen == bindGeneration && cams.any { compositor.framesFrom(it) == 0 }) {
+                delay(100); waited += 100
+                if (waited >= startMs || compositor.failed) { cameraLost(gen); return@launch }
+            }
+            if (gen != bindGeneration) return@launch
+            lost = 0
+            _ui.update { it.copy(hasFrames = true, waiting = false, starting = false) }
+            onStarted()
+            while (gen == bindGeneration) {
+                delay(250)
+                if (gen == bindGeneration && cams.any { compositor.frameAgeMs(it) > LivePolicy.STALL_MS }) {
+                    if (_ui.value.pipe == Pipe.DUAL) liveFailed(gen, UnsupportedReason.WATCHDOG, busy = cams.all { compositor.frameAgeMs(it) > LivePolicy.STALL_MS })
+                    else cameraLost(gen)
+                    return@launch
+                }
+            }
+        }
+    }
+
+    /**
+     * A one-camera pipeline lost its camera or never got it. Nothing is said about the phone: one sentence on the screen,
+     * and the camera is started again by itself (0.5 s, 1.5 s, then every 4 s) until it is back. A recording is stopped and
+     * saved. In the second shot the scene that was taken is kept and the person is offered the front shot again.
+     */
+    private fun cameraLost(gen: Int) {
+        main.post {
+            if (gen != bindGeneration) return@post
+            bindGeneration++
+            if (_ui.value.recording) stopRecording()
+            seqJob?.cancel(); shotJob?.cancel()
+            runCatching { if (CameraHub.holds(this)) provider?.unbindAll() }
+            cameras.clear(); previews.clear(); imageCapture = null
+            DeviceCaps.lastError = "camera stopped (${_ui.value.pipe.name.lowercase()})"
+            if (seqBack != null) {
+                _ui.update { it.copy(seqStage = SeqStage.FRONT_FAILED, busy = false, hasFrames = false, waiting = false) }
+                return@post
+            }
+            lost++
+            _ui.update { it.copy(seqStage = SeqStage.BACK_READY, sceneKept = false, busy = false, hasFrames = false, waiting = true, countdown = 0) }
+            countdownJob?.cancel()
+            val owner = lastOwner ?: return@post
+            val mine = bindGeneration
+            retryJob?.cancel()
+            retryJob = viewModelScope.launch { delay(LivePolicy.waitMs(lost)); if (mine == bindGeneration) bindForSupport(owner) }
+        }
+    }
+    private var lost = 0
+    private var shotJob: Job? = null
 
     /** Called when the screen comes back or a setting that changes the pipeline was toggled. */
     fun rebind(owner: LifecycleOwner) {
@@ -265,17 +404,58 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
         bindForSupport(owner)
     }
 
+    /** Leaving the screen in the middle of the second shot: the scene shot is dropped, the next visit starts clean. */
+    private fun dropSecondShot() {
+        seqJob?.cancel(); shotJob?.cancel(); countdownJob?.cancel()
+        seqBack?.recycle(); seqBack = null
+        compositor.setStill(Cam.BACK, null)
+        _ui.update { it.copy(seqStage = SeqStage.BACK_READY, sceneKept = false, busy = false, countdown = 0) }
+    }
+
     fun unbind() {
         bindGeneration++
         if (_ui.value.recording) stopRecording()
+        dropSecondShot()
+        seqJob?.cancel(); retryJob?.cancel()
+        closeDirect()
+        if (CameraHub.holds(this)) { runCatching { provider?.unbindAll() }; CameraHub.drop(this) }
+        imageCapture = null
+        _ui.update { it.copy(live = false, hasFrames = false, starting = false, waiting = false, pipe = Pipe.NONE) }
+    }
+
+    /** Takes the cameras from whoever holds them (that screen unbinds first), then clears this screen's own old binding. */
+    private fun takeCameras(p: ProcessCameraProvider) {
+        CameraHub.take(this)
+        closeDirect()
+        p.unbindAll()
+    }
+
+    /** Another screen (Reaction) took the cameras: let go now. The screen binds again when it comes back ([ensureBound]). */
+    override fun onCameraTaken() {
+        bindGeneration++
+        if (_ui.value.recording) stopRecording()
+        dropSecondShot()
+        seqJob?.cancel(); retryJob?.cancel()
+        closeDirect()
         runCatching { provider?.unbindAll() }
-        _ui.update { it.copy(live = false, hasFrames = false) }
+        imageCapture = null
+        _ui.update { it.copy(live = false, hasFrames = false, starting = false, pipe = Pipe.NONE) }
+    }
+
+    /** The screen is in front again: bind if the cameras were taken or lost meanwhile. */
+    fun ensureBound(owner: LifecycleOwner) {
+        lastOwner = owner
+        if (_ui.value.recording || _ui.value.support == DualSupport.Checking || _ui.value.starting || _ui.value.waiting || _ui.value.trialRunning || _ui.value.seqStage == SeqStage.FRONT_FAILED) return
+        val ic = imageCapture
+        val p = provider
+        val bound = CameraHub.holds(this) && (direct != null || (p != null && (previews.values.any { runCatching { p.isBound(it) }.getOrDefault(false) } || (ic != null && runCatching { p.isBound(ic) }.getOrDefault(false)))))
+        if (!bound) rebind(owner)
     }
 
     // ------------------------------------------------------------------------------------ live (GL) mode
 
     private fun previewFor(cam: Cam): Preview {
-        val size = if (streamFullHd) Size(1920, 1080) else Size(1280, 720)
+        val size = LivePolicy.streamFor(if (streamFullHd) 1920 to 1080 else 1280 to 720, ConcurrentSupport.LADDER.map { it.width to it.height }, stepDown).let { Size(it.first, it.second) }
         val sel = ResolutionSelector.Builder()
             .setAspectRatioStrategy(AspectRatioStrategy.RATIO_16_9_FALLBACK_AUTO_STRATEGY)
             .setResolutionStrategy(ResolutionStrategy(size, ResolutionStrategy.FALLBACK_RULE_CLOSEST_LOWER_THEN_HIGHER))
@@ -284,6 +464,7 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
         val c = _ui.value.capture
         if (c.quality.fps == 60 && _ui.value.fps60Available) builder.setTargetFrameRate(android.util.Range(60, 60))
         if (cam == Cam.BACK && c.autoFaces) FaceDetection.attach(builder) { faces, crop -> onFaces(cam, faces, crop) }
+        compositor.expectFrames(cam)
         return builder.build().also { it.setSurfaceProvider(compositor.surfaceProvider(cam)); previews[cam] = it }
     }
 
@@ -310,9 +491,10 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
         val p = provider ?: return
         val gen = ++bindGeneration
         try {
-            p.unbindAll()
+            takeCameras(p)
             imageCapture = null
             cameras.clear(); previews.clear()
+            compositor.setStill(Cam.BACK, null)
             val camera: Any = if (real) {
                 val b = UseCaseGroup.Builder().addUseCase(previewFor(Cam.BACK)).build()
                 val f = UseCaseGroup.Builder().addUseCase(previewFor(Cam.FRONT)).build()
@@ -325,16 +507,43 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
             }
             if (camera is ConcurrentCamera) { camera.cameras.getOrNull(0)?.let { cameras[Cam.BACK] = it }; camera.cameras.getOrNull(1)?.let { cameras[Cam.FRONT] = it } }
             else if (camera is Camera) cameras[compositor.simulateSource] = camera
-            _ui.update { it.copy(live = true, simulated = !real, hasFrames = false, aeAfLocked = false, torchOn = false, message = if (real) it.message else UiMessage(R.string.sim_banner)) }
+            _ui.update { it.copy(live = true, single = false, pipe = Pipe.DUAL, simulated = !real, hasFrames = false, aeAfLocked = false, torchOn = false) }
             refreshCameraInfo()
             watchFrames(gen, real)
             observeErrors(camera, owner, gen)
         } catch (t: Throwable) {
-            fallBack(UnsupportedReason.OPEN_FAILED, t)
+            liveFailed(gen, UnsupportedReason.OPEN_FAILED, busy = false)
         }
     }
 
-    /** The black-frame watchdog: two seconds after binding, both cameras must have delivered frames; else the honest fallback. */
+    /**
+     * Live dual on a phone that passed "Try both cameras": both cameras through Camera2 ([DirectDual]). [forTrial] is the
+     * trial itself, which has its own stricter check ([watchTrial]) and its own ending.
+     */
+    @androidx.annotation.RequiresApi(30)
+    private fun bindDirect(forTrial: Boolean) {
+        val p = provider ?: return
+        val gen = ++bindGeneration
+        takeCameras(p)
+        imageCapture = null
+        cameras.clear(); previews.clear()
+        compositor.simulateDual = false
+        compositor.setStill(Cam.BACK, null)
+        val d = DirectDual(getApplication(), compositor) { busy ->
+            main.post { if (gen == bindGeneration) { if (forTrial) trialDone(false) else liveFailed(gen, UnsupportedReason.OPEN_FAILED, busy) } }
+        }
+        compositor.expectFrames(Cam.BACK); compositor.expectFrames(Cam.FRONT)
+        direct = d
+        d.open(LivePolicy.streamFor(null, d.commonSizes().map { it.width to it.height }, stepDown).let { Size(it.first, it.second) })
+        _ui.update { it.copy(live = true, single = false, pipe = Pipe.DUAL, simulated = false, hasFrames = false, aeAfLocked = false, torchOn = false) }
+        refreshCameraInfo()
+        if (forTrial) watchTrial(gen) else watchFrames(gen, real = true)
+    }
+
+    @android.annotation.SuppressLint("NewApi")   // [direct] is only ever made on Android 11 and newer (bindDirect)
+    private fun closeDirect() { direct?.close(); direct = null }
+
+    /** The black-frame watchdog: after binding, both cameras must have delivered frames in time; else the start counts as failed. */
     private fun watchFrames(gen: Int, real: Boolean) {
         viewModelScope.launch {
             var waited = 0
@@ -343,13 +552,17 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
                 if (compositor.failed) break
                 val ok = if (real) compositor.framesFrom(Cam.BACK) > 0 && compositor.framesFrom(Cam.FRONT) > 0 else compositor.framesFrom(compositor.simulateSource) > 0
                 if (ok) {
-                    _ui.update { it.copy(hasFrames = true) }
-                    if (real && streamFullHd) watchFrameRate(gen)
-                    if (real && _ui.value.capture.quality.fps == 60 && _ui.value.fps60Available) check60(gen)
+                    failures = 0
+                    _ui.update { it.copy(hasFrames = true, starting = false, waiting = false) }
+                    watchCamera(gen, if (real) listOf(Cam.BACK, Cam.FRONT) else listOf(compositor.simulateSource), LivePolicy.FRONT_START_MS) {}
+                    if (real && direct != null) noteDirectUse(started = true)
+                    refreshCameraInfo()
+                    if (real && streamFullHd && direct == null) watchFrameRate(gen)
+                    if (real && direct == null && _ui.value.capture.quality.fps == 60 && _ui.value.fps60Available) check60(gen)
                     return@launch
                 }
             }
-            if (gen == bindGeneration) fallBack(UnsupportedReason.WATCHDOG, null)
+            if (gen == bindGeneration) liveFailed(gen, UnsupportedReason.WATCHDOG, busy = false)
         }
     }
 
@@ -398,24 +611,102 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
                 val err = st.error ?: return@observe
                 if (gen != bindGeneration) return@observe
                 when (err.code) {
-                    androidx.camera.core.CameraState.ERROR_MAX_CAMERAS_IN_USE, androidx.camera.core.CameraState.ERROR_CAMERA_IN_USE ->
-                        fallBack(UnsupportedReason.OPEN_FAILED, null, busy = true)
+                    androidx.camera.core.CameraState.ERROR_MAX_CAMERAS_IN_USE, androidx.camera.core.CameraState.ERROR_CAMERA_IN_USE,
+                    androidx.camera.core.CameraState.ERROR_CAMERA_DISABLED, androidx.camera.core.CameraState.ERROR_DO_NOT_DISTURB_MODE_ENABLED ->
+                        liveFailed(gen, UnsupportedReason.OPEN_FAILED, busy = true)
                     androidx.camera.core.CameraState.ERROR_OTHER_RECOVERABLE_ERROR, androidx.camera.core.CameraState.ERROR_STREAM_CONFIG -> {}
-                    else -> fallBack(UnsupportedReason.OPEN_FAILED, null)
+                    else -> liveFailed(gen, UnsupportedReason.OPEN_FAILED, busy = false)
                 }
             }
         }
     }
 
-    private fun fallBack(reason: UnsupportedReason, t: Throwable?, busy: Boolean = false) {
+    /**
+     * Live dual did not start, or stopped. This is an interruption, not a verdict: the phone's support is left as it is.
+     * The start is tried again ([LivePolicy]); after the last try the screen works with two shots until the next visit.
+     * 2.0 wrote "unsupported" for the whole process here, after one busy camera or a slow first frame.
+     */
+    private fun liveFailed(gen: Int, reason: UnsupportedReason, busy: Boolean) {
         main.post {
+            if (gen != bindGeneration) return@post
+            bindGeneration++
             if (_ui.value.recording) stopRecording()
-            val msg = if (busy) UiMessage(R.string.msg_camera_busy) else UiMessage(R.string.msg_dual_failed)
-            _ui.update { it.copy(support = DualSupport.Unsupported(reason), live = false, single = false, mode = CaptureMode.PHOTO, hasFrames = false, message = msg) }
-            DeviceCaps.liveDual = false
-            DeviceCaps.reason = reason.name
-            lastOwner?.let { bindSequential(it) }
+            closeDirect()
+            runCatching { provider?.unbindAll() }
+            cameras.clear(); previews.clear()
+            failures++
+            DeviceCaps.lastError = "live dual start $failures: ${reason.name}${if (busy) " (busy)" else ""}"
+            val owner = lastOwner
+            when (val next = LivePolicy.afterFailure(failures, busy)) {
+                is LivePolicy.Next.Retry -> {
+                    if (next.smaller) stepDown++
+                    _ui.update { it.copy(live = false, hasFrames = false, starting = true, waiting = busy, pipe = Pipe.NONE) }
+                    retryJob?.cancel()
+                    val mine = bindGeneration
+                    retryJob = viewModelScope.launch { delay(next.delayMs); if (mine == bindGeneration && owner != null) bindForSupport(owner) }
+                }
+                LivePolicy.Next.TwoShotsForNow -> {
+                    twoShotsForNow = true
+                    if ((_ui.value.support as? DualSupport.Supported)?.direct == true) noteDirectUse(started = false)
+                    _ui.update { it.copy(live = false, single = false, hasFrames = false, starting = false, waiting = false, pipe = Pipe.NONE, mode = CaptureMode.PHOTO, message = UiMessage(R.string.msg_live_paused)) }
+                    if (owner != null) bindForSupport(owner)
+                }
+            }
         }
+    }
+
+    /** Bookkeeping for a passed trial: three visits in a row without a start take the phone back to two shots (the button stays). */
+    private fun noteDirectUse(started: Boolean) {
+        val next = TrialPolicy.afterUse(trial, started)
+        if (next == trial) return
+        trial = next; prefs.trial = next
+        if (!TrialPolicy.live(next)) {
+            val s = TrialPolicy.effective(probed, next)
+            _ui.update { it.copy(support = s) }
+            DeviceCaps.liveDual = false; DeviceCaps.reason = (s as? DualSupport.Unsupported)?.reason?.name
+        }
+    }
+
+    // ------------------------------------------------------------------------------------ "Try both cameras"
+
+    /**
+     * The trial the person asked for on the This phone screen. The mark is on disk before a camera is opened; a process
+     * that dies here finds it at the next start and does not repeat the trial by itself ([TrialPolicy.atStart]).
+     */
+    @androidx.annotation.RequiresApi(30)
+    private fun runTrial() {
+        prefs.trialRequested = false
+        trial = TrialRecord(TrialState.RUNNING, Build.FINGERPRINT); prefs.trial = trial
+        restoreLayout()
+        setLayout({ it.copy(mode = if (it.mode == LayoutMode.SINGLE) LayoutMode.PIP else it.mode) }, persist = false)
+        _ui.update { it.copy(trialRunning = true, mode = CaptureMode.PHOTO, message = null) }
+        bindDirect(forTrial = true)
+    }
+
+    /** Passed when both cameras hold [TrialPolicy.MIN_FPS] for [TrialPolicy.HOLD_MS] within [TrialPolicy.LIMIT_MS]. */
+    private fun watchTrial(gen: Int) {
+        viewModelScope.launch {
+            var waited = 0; var good = 0
+            while (gen == bindGeneration && waited < TrialPolicy.LIMIT_MS) {
+                delay(250); waited += 250
+                if (compositor.framesFrom(Cam.BACK) > 0 && compositor.framesFrom(Cam.FRONT) > 0) _ui.update { it.copy(hasFrames = true) }
+                val fps = minOf(compositor.cameraFps(Cam.BACK), compositor.cameraFps(Cam.FRONT))
+                good = if (fps >= TrialPolicy.MIN_FPS) good + 250 else 0
+                if (good >= TrialPolicy.HOLD_MS) { trialDone(true); return@launch }
+            }
+            if (gen == bindGeneration) trialDone(false)
+        }
+    }
+
+    private fun trialDone(ok: Boolean) {
+        if (!_ui.value.trialRunning) return
+        trial = TrialRecord(if (ok) TrialState.OK else TrialState.FAILED, Build.FINGERPRINT); prefs.trial = trial
+        val support = TrialPolicy.effective(probed, trial)
+        DeviceCaps.liveDual = support is DualSupport.Supported
+        DeviceCaps.reason = (support as? DualSupport.Unsupported)?.reason?.name
+        _ui.update { it.copy(trialRunning = false, support = support, message = UiMessage(if (ok) R.string.msg_trial_ok else R.string.msg_trial_failed)) }
+        if (ok) { failures = 0; _ui.update { it.copy(hasFrames = true) }; refreshCameraInfo(); watchCamera(bindGeneration, listOf(Cam.BACK, Cam.FRONT), LivePolicy.FRONT_START_MS) {} }
+        else { bindGeneration++; closeDirect(); lastOwner?.let { bindForSupport(it) } }
     }
 
     // ------------------------------------------------------------------------------------ layout controls
@@ -428,8 +719,27 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun swap() {
-        if (_ui.value.single) { lastOwner?.let { bindSingle(it, if (singleCam == Cam.BACK) Cam.FRONT else Cam.BACK) }; return }
-        setLayout({ it.copy(swapped = !it.swapped) }, persist = false); refreshCameraInfo()
+        if (_ui.value.single) { if (!_ui.value.twoTake) lastOwner?.let { bindSingle(it, if (singleCam == Cam.BACK) Cam.FRONT else Cam.BACK) }; return }
+        setLayout({ it.copy(swapped = !it.swapped) }, persist = false)
+        // two shots with the "one camera" layout: the other camera is the picture now
+        if (_ui.value.pipe == Pipe.TWO_SHOT && _ui.value.layout.mode == LayoutMode.SINGLE && _ui.value.seqStage == SeqStage.BACK_READY) lastOwner?.let { bindTwoShot(it, front = false) }
+        else refreshCameraInfo()
+    }
+
+    /** A layout from the layout tray. With two shots, going to or from "one camera" changes which camera is bound. */
+    fun chooseLayout(mode: LayoutMode, shape: PipShape? = null) {
+        if (_ui.value.pipe == Pipe.SINGLE) {
+            if (_ui.value.recording) return
+            val base = layoutBeforeSingle ?: _ui.value.layout
+            val next = base.copy(mode = mode, pipShape = shape ?: base.pipShape, swapped = false)
+            layoutBeforeSingle = next
+            prefs.layoutMode = next.mode.name; prefs.pipShape = next.pipShape.name
+            lastOwner?.let { bindSingle(it, singleCam) }
+            return
+        }
+        val before = _ui.value.layout.mode
+        setLayout({ it.copy(mode = mode, pipShape = shape ?: it.pipShape) })
+        if (_ui.value.pipe == Pipe.TWO_SHOT && (before == LayoutMode.SINGLE) != (mode == LayoutMode.SINGLE) && _ui.value.seqStage == SeqStage.BACK_READY) lastOwner?.let { bindTwoShot(it, front = false) }
     }
 
     fun updateCapture(change: (CaptureSettings) -> CaptureSettings) { if (!_ui.value.recording) prefs.updateCapture(change) }
@@ -447,15 +757,25 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
         if (_ui.value.turn != t) _ui.update { it.copy(turn = t) }
     }
 
+
     // ------------------------------------------------------------------------------------ zoom, torch, focus
 
-    /** The camera that fills the frame: the back one unless swapped (or the only one in a simulation or sequential mode). */
+    /** The camera that fills the frame: the back one unless swapped (or the only one in a simulation, two shots or one-camera video). */
     private fun mainCam(): Cam {
+        if (direct != null) return if (_ui.value.layout.swapped) Cam.FRONT else Cam.BACK
         if (cameras.size == 1) return cameras.keys.first()
         return if (_ui.value.layout.swapped) Cam.FRONT else Cam.BACK
     }
 
+    @android.annotation.SuppressLint("NewApi")   // [direct] is only ever made on Android 11 and newer (bindDirect)
     private fun refreshCameraInfo() {
+        val d = direct
+        if (d != null) {
+            // the direct path offers what it can really do: zoom within the concurrent limit, the torch, tap to focus where the lens can
+            val (lo, hi) = d.zoomRange(mainCam())
+            _ui.update { it.copy(zoom = d.zoom(mainCam()), minZoom = lo, maxZoom = hi, torchAvailable = d.hasTorch, faceDetectAvailable = false, fps60Available = false) }
+            return
+        }
         val cam = cameras[mainCam()]
         val back = cameras[Cam.BACK] ?: cameras.values.firstOrNull()
         val z = cam?.cameraInfo?.zoomState?.value
@@ -471,7 +791,17 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Pinch: multiplies the main camera's zoom by [factor], within what the lens offers. */
+    @android.annotation.SuppressLint("NewApi")   // [direct] is only ever made on Android 11 and newer (bindDirect)
     fun zoomBy(factor: Float) {
+        val d = direct
+        if (d != null) {
+            val cam = mainCam()
+            val (lo, hi) = d.zoomRange(cam)
+            val next = (d.zoom(cam) * factor).coerceIn(lo, hi)
+            d.setZoom(cam, next)
+            _ui.update { it.copy(zoom = next, minZoom = lo, maxZoom = hi) }
+            return
+        }
         val cam = cameras[mainCam()] ?: return
         val z = cam.cameraInfo.zoomState.value ?: return
         val next = (z.zoomRatio * factor).coerceIn(z.minZoomRatio, z.maxZoomRatio)
@@ -479,7 +809,10 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
         _ui.update { it.copy(zoom = next, minZoom = z.minZoomRatio, maxZoom = z.maxZoomRatio) }
     }
 
+    @android.annotation.SuppressLint("NewApi")   // [direct] is only ever made on Android 11 and newer (bindDirect)
     fun setTorch(on: Boolean) {
+        val d = direct
+        if (d != null) { if (d.hasTorch) { d.setTorch(on); _ui.update { it.copy(torchOn = on) } }; return }
         val cam = cameras[Cam.BACK] ?: cameras.values.firstOrNull { it.cameraInfo.hasFlashUnit() } ?: return
         if (!cam.cameraInfo.hasFlashUnit()) return
         cam.cameraControl.enableTorch(on)
@@ -488,39 +821,45 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
 
     /**
      * Tap to focus and expose at a point of the preview box (normalised, y down); [lock] (long press) keeps focus and
-     * exposure there until the next tap. Live mode maps the point through the layout to the camera under it.
+     * exposure there until the next tap. The point is mapped through the layout to the camera under it. A window that shows
+     * a still picture (two shots, after the first shot) has no camera to focus.
      */
+    @android.annotation.SuppressLint("NewApi")   // [direct] is only ever made on Android 11 and newer (bindDirect)
     fun focusLive(x: Float, y: Float, lock: Boolean) {
         val st = _ui.value
         val (fx, fy) = LayoutMath.screenToFrame(x, y, st.turn)
         val (fw, fh) = frameSize(st.capture.aspect)
         val slot = LayoutMath.camAt(st.layout, fx, fy, fw, fh) ?: return
-        val cam = if (cameras.size == 1) cameras.keys.first() else slot.cam
-        val preview = previews[cam] ?: return
+        val d = direct
+        val cam = if (d == null && cameras.size == 1) cameras.keys.first() else slot.cam
+        if (st.pipe == Pipe.TWO_SHOT && slot.cam != cam) return
         val u = (fx - slot.rect.l) / slot.rect.w
         val v = 1f - (fy - slot.rect.t) / slot.rect.h
         val (bx, by) = compositor.bufferPoint(slot.cam, u, v, slot.rect.w * fw / (slot.rect.h * fh), slot.cam == Cam.FRONT, st.turn)
+        if (d != null) {
+            if (!d.canFocus(cam)) return
+            d.focus(cam, bx, by, lock)
+            showFocus(x to y, lock)
+            return
+        }
+        val preview = previews[cam] ?: return
         val point = meteringPoint(preview, bx, by) ?: return
-        focus(cam, point, lock, x to y)
-    }
-
-    /** Sequential mode: the PreviewView made [point]. */
-    fun focusSequential(point: MeteringPoint, lock: Boolean, at: Pair<Float, Float>) {
-        val cam = cameras.keys.firstOrNull() ?: return
-        focus(cam, point, lock, at)
-    }
-
-    private fun focus(cam: Cam, point: MeteringPoint, lock: Boolean, at: Pair<Float, Float>) {
         val camera = cameras[cam] ?: return
         val action = FocusMeteringAction.Builder(point, FocusMeteringAction.FLAG_AF or FocusMeteringAction.FLAG_AE)
             .apply { if (lock) disableAutoCancel() else setAutoCancelDuration(5, TimeUnit.SECONDS) }
             .build()
         runCatching { camera.cameraControl.startFocusAndMetering(action) }
+        showFocus(x to y, lock)
+    }
+
+    private fun showFocus(at: Pair<Float, Float>, lock: Boolean) {
         _ui.update { it.copy(focusAt = at, aeAfLocked = lock) }
         viewModelScope.launch { delay(1200); _ui.update { s -> if (s.focusAt == at) s.copy(focusAt = null) else s } }
     }
 
+    @android.annotation.SuppressLint("NewApi")   // [direct] is only ever made on Android 11 and newer (bindDirect)
     fun unlockFocus() {
+        direct?.cancelFocus()
         cameras.values.forEach { runCatching { it.cameraControl.cancelFocusAndMetering() } }
         _ui.update { it.copy(aeAfLocked = false) }
     }
@@ -538,6 +877,7 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
         val st = _ui.value
         if (st.countdown > 0) { countdownJob?.cancel(); _ui.update { it.copy(countdown = 0) }; return }
         if (st.recording) { stopRecording(); return }
+        if (st.mode == CaptureMode.PHOTO && st.seqStage == SeqStage.BACK_READY && Storage.freeBytes() < StorageMath.PHOTO_BYTES) { _ui.update { it.copy(message = UiMessage(R.string.msg_storage_full)) }; return }
         val action: () -> Unit = when {
             st.live && st.mode == CaptureMode.PHOTO -> ::takeLivePhoto
             st.live -> { { startRecording(micGranted) } }
@@ -555,8 +895,8 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
         val st = _ui.value
         if (st.recording || st.mode == m) return
         _ui.update { it.copy(mode = m) }
-        // Without live dual, photo is the two-shot dual photo and video is the quick-switch single camera: different bindings.
-        if (st.support is DualSupport.Unsupported && !st.simulated) {
+        // Without live dual, photo is two shots and video is one camera at a time: different bindings.
+        if (!dualNow()) {
             if (m == CaptureMode.PHOTO) _ui.update { it.copy(single = false, live = false) }
             lastOwner?.let { bindForSupport(it) }
         }
@@ -702,6 +1042,9 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
     fun startRecording(micGranted: Boolean, withoutPro: Boolean = false) {
         val st = _ui.value
         if (!st.live || !st.hasFrames || st.recording || st.busy) return
+        // a full phone must never cost a recording: none is started that could not be finished
+        val room = StorageMath.room(Storage.freeBytes())
+        if (room == StorageMath.Room.FULL) { _ui.update { it.copy(message = UiMessage(R.string.msg_storage_full)) }; return }
         val features = if (withoutPro) emptySet() else proFeaturesInUse(micGranted)
         val pro = Pro.get(getApplication()).state.value.owned
         when (val d = ProGate.decide(pro, prefs.freeProSavesUsed.value, features)) {
@@ -734,13 +1077,25 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
             recorder = rec
             if (c.timelapse == Timelapse.OFF) sound.play(MediaActionSound.START_VIDEO_RECORDING)
             val files = when { plan.composite == null -> FileMode.CAMERAS_ONLY; plan.cameras.isNotEmpty() -> FileMode.COMPOSITE_AND_CAMERAS; else -> FileMode.COMPOSITE }
-            _ui.update { it.copy(recording = true, busy = false, elapsedMs = 0, noAudio = plan.audio != null && !rec.hasAudio, recordingFiles = files, message = notice?.let { n -> UiMessage(n) } ?: it.message) }
+            val bps = StorageMath.bitsPerSecond((listOfNotNull(plan.composite) + plan.cameras.values).map { (VideoPresets.bitrateFor(it.w, it.h) * plan.quality.bitrate.factor).toInt() }, rec.hasAudio)
+            val twoTake = st.single && st.twoTake && !withoutPro
+            _ui.update { it.copy(recording = true, busy = false, elapsedMs = 0, noAudio = plan.audio != null && !rec.hasAudio, recordingFiles = files, minutesLeft = StorageMath.minutesLeft(Storage.freeBytes(), bps),
+                message = notice?.let { n -> UiMessage(n) } ?: if (room == StorageMath.Room.LOW) UiMessage(R.string.msg_storage_low) else it.message) }
             watchThermal(true)
             timerJob = launch {
+                var n = 0
                 while (true) {
                     delay(250)
                     val ms = (System.nanoTime() - rec.startedAtNs) / 1_000_000
                     _ui.update { it.copy(elapsedMs = ms, timelapseOutMs = if (c.timelapse != Timelapse.OFF) rec.timelapseFrames * TimelapseClock.FRAME_US / 1000 else 0) }
+                    // every two seconds: the room that is left; when it runs out the recording is stopped and saved
+                    if (++n % 8 == 0) {
+                        val free = Storage.freeBytes()
+                        if (StorageMath.room(free) == StorageMath.Room.FULL) { stopRecording(); _ui.update { it.copy(message = UiMessage(R.string.msg_storage_stopped)) }; break }
+                        _ui.update { it.copy(minutesLeft = StorageMath.minutesLeft(free, bps)) }
+                    }
+                    // the first take of a two-take video has a length limit; the second take is as long
+                    if (twoTake && ms >= TwoTake.MAX_MS) { stopRecording(); break }
                 }
             }
             meterJob = launch { while (true) { delay(100); _ui.update { it.copy(level = rec.level) } } }
@@ -805,6 +1160,17 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
         thermalListener = l
     }
 
+    fun secondTakeLaunched() = _ui.update { it.copy(launchSecondTake = null) }
+
+    /** Back from the second take: the joined video (or, if it was not made, the first take) counts as the save. */
+    private fun collectTwoTake() {
+        val first = TwoTake.firstTake ?: return
+        val done = TwoTake.result
+        TwoTake.firstTake = null; TwoTake.result = null
+        if (done != null) prefs.twoTakeDone = true else _ui.update { it.copy(message = UiMessage(R.string.take_kept)) }
+        saved(done ?: first, true)
+    }
+
     fun dismissProBlocked() = _ui.update { it.copy(proBlocked = null, proBlockedPhoto = false) }
 
     fun stopRecording() {
@@ -821,127 +1187,316 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
             if (uri == null) { fail(R.string.msg_record_failed, r.error ?: "stop"); return@launch }
             if (consumeFreeSave) { prefs.useFreeProSave(); consumeFreeSave = false }
             if (r.error != null) _ui.update { it.copy(message = UiMessage(R.string.msg_some_files_failed)) }
-            saved(uri, true)
+            val st = _ui.value
+            if (st.pipe == Pipe.SINGLE && st.twoTake && r.error == null && !st.waiting) {
+                // two-take video: the scene is filmed; it now plays while the front camera films the person
+                TwoTake.firstTake = uri; TwoTake.result = null
+                _ui.update { it.copy(busy = false, launchSecondTake = uri) }
+            } else saved(uri, true)
             applyTurn()
         }
     }
 
-    // ------------------------------------------------------------------------------------ sequential dual photo
+    // ------------------------------------------------------------------------------------ two shots (phones without live dual)
 
-    /** Hands CameraX the PreviewView's provider; call before [rebind]/[start] binds the sequential pipeline. */
-    fun setPreviewView(p: Preview.SurfaceProvider?) { previewSurfaceProvider = p }
+    /**
+     * One camera through the same compositor as live dual, with a still capture next to the preview. The first shot is the
+     * back camera; it then stays in its window as a still while the front camera runs live in the other window, so the
+     * person sees the picture as it will be saved. With the "one camera" layout the single shot is the picture.
+     */
+    /** When the camera of the two-shot path was last asked to start (its opening is not instant). */
+    private var twoShotBoundAt = 0L
 
-    private fun bindSequential(owner: LifecycleOwner, front: Boolean = false) {
+    private fun bindTwoShot(owner: LifecycleOwner, front: Boolean, onStarted: () -> Unit = {}) {
         val p = provider ?: return
         val gen = ++bindGeneration
-        val surfaceProvider = previewSurfaceProvider
-        if (surfaceProvider == null) { _ui.update { it.copy(live = false, seqFront = front) }; pendingSequentialBind = true; return }
-        pendingSequentialBind = false
+        twoShotBoundAt = android.os.SystemClock.elapsedRealtime()
+        val wanted = if (front) Cam.FRONT else if (_ui.value.layout.mode == LayoutMode.SINGLE && _ui.value.layout.swapped) Cam.FRONT else Cam.BACK
+        val cam = if (wanted == Cam.BACK && !hasBack()) Cam.FRONT else if (wanted == Cam.FRONT && !hasFront()) Cam.BACK else wanted
         try {
-            p.unbindAll()
-            val preview = Preview.Builder().setTargetRotation(Surface.ROTATION_0).build().also { it.setSurfaceProvider(surfaceProvider) }
-            val capture = ImageCapture.Builder().setTargetRotation(Surface.ROTATION_0).setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY).build()
+            takeCameras(p)
+            cameras.clear(); previews.clear()
+            compositor.simulateDual = false
+            if (!front) compositor.setStill(Cam.BACK, null)
+            val preview = previewFor(cam)
+            // The still has the preview's shape (16:9 from the sensor) and one view port with it, so the picture that is
+            // saved shows the field that was on the screen. A 4:3 still was visibly wider than the preview.
+            val still = ResolutionSelector.Builder()
+                .setAspectRatioStrategy(AspectRatioStrategy.RATIO_16_9_FALLBACK_AUTO_STRATEGY)
+                .setResolutionStrategy(ResolutionStrategy(Size(2560, 1440), ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER))
+                .build()
+            // CameraX does not mirror a still (its builder refuses a mirror mode); "Mirror the front camera in saved files" decides, in composePair
+            val capture = ImageCapture.Builder().setTargetRotation(Surface.ROTATION_0).setResolutionSelector(still).setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY).build()
             imageCapture = capture
-            val cam = if (front) Cam.FRONT else Cam.BACK
-            val bound = p.bindToLifecycle(owner, selector(cam), preview, capture)
-            cameras.clear(); previews.clear(); cameras[cam] = bound; previews[cam] = preview
-            _ui.update { it.copy(live = false, single = false, seqFront = front, hasFrames = true, aeAfLocked = false, torchOn = false) }
+            val group = UseCaseGroup.Builder().addUseCase(preview).addUseCase(capture)
+                .setViewPort(androidx.camera.core.ViewPort.Builder(android.util.Rational(9, 16), Surface.ROTATION_0).setScaleType(androidx.camera.core.ViewPort.FILL_CENTER).build())
+                .build()
+            cameras[cam] = p.bindToLifecycle(owner, selector(cam), group)
+            _ui.update { it.copy(live = false, single = false, pipe = Pipe.TWO_SHOT, simulated = false, starting = false, seqFront = front, hasFrames = false, aeAfLocked = false, torchOn = false) }
             refreshCameraInfo()
+            watchCamera(gen, listOf(cam), LivePolicy.FRONT_START_MS, onStarted)
         } catch (t: Throwable) {
-            if (gen == bindGeneration) _ui.update { it.copy(message = UiMessage(R.string.msg_camera_failed)) }
+            if (BuildConfig.DEBUG) android.util.Log.w("Duovue", "two shots: bind failed", t)
+            imageCapture = null
+            cameraLost(gen)
         }
     }
-    private var pendingSequentialBind = false
 
-    /** The PreviewView arrived after the probe: finish the sequential bind. */
-    fun onPreviewViewReady(owner: LifecycleOwner) {
-        lastOwner = owner
-        if (pendingSequentialBind) bindSequential(owner, _ui.value.seqFront)
-    }
+    /** Does the picture need the second shot? Not with one camera, and not with the "one camera" layout. */
+    private fun needsSecondShot(): Boolean = hasBack() && hasFront() && _ui.value.layout.mode != LayoutMode.SINGLE
 
-    /** The shutter in sequential mode: back photo now, then the front photo after a short countdown (or a second tap). */
+    /**
+     * The shutter with two shots: the scene now, then the front camera after a short countdown (or a second tap). When the
+     * front camera did not start, the same button tries it again; the scene stays.
+     */
     fun sequentialShutter() {
         val owner = lastOwner ?: return
         val st = _ui.value
-        if (st.live || st.busy && st.seqStage != SeqStage.FRONT_COUNTDOWN) return
+        if (st.live) return
         when (st.seqStage) {
             SeqStage.BACK_READY -> {
-                if (!photoAllowed()) return
+                if (st.busy || !photoAllowed()) return
                 _ui.update { it.copy(seqStage = SeqStage.WORKING, busy = true) }
                 sound.play(MediaActionSound.SHUTTER_CLICK)
-                capture { bmp ->
+                capture(owner) { bmp ->
+                    if (_ui.value.seqStage != SeqStage.WORKING) { bmp?.recycle(); return@capture }   // the camera was lost meanwhile
                     if (bmp == null) { _ui.update { it.copy(seqStage = SeqStage.BACK_READY) }; fail(R.string.msg_capture_failed); return@capture }
+                    if (!needsSecondShot()) { finishTwoShot(bmp, null); return@capture }
                     seqBack = bmp
-                    bindSequential(owner, front = true)
-                    seqJob = viewModelScope.launch {
-                        _ui.update { it.copy(seqStage = SeqStage.FRONT_COUNTDOWN, busy = false, seqCountdown = 3) }
-                        for (n in 3 downTo 1) { _ui.update { it.copy(seqCountdown = n) }; delay(1000) }
-                        takeFront()
-                    }
+                    compositor.setStill(Cam.BACK, bmp)
+                    startFront(owner)
                 }
             }
-            SeqStage.FRONT_COUNTDOWN -> { seqJob?.cancel(); viewModelScope.launch { takeFront() } }
-            SeqStage.WORKING -> {}
+            SeqStage.FRONT_COUNTDOWN -> { seqJob?.cancel(); takeFront() }
+            SeqStage.FRONT_FAILED -> startFront(owner)
+            SeqStage.FRONT_WAIT, SeqStage.WORKING -> {}
         }
     }
 
+    /** The second shot: the front camera is started, and only when its frames arrive does the countdown begin. */
+    private fun startFront(owner: LifecycleOwner) {
+        if (seqBack == null) return
+        _ui.update { it.copy(seqStage = SeqStage.FRONT_WAIT, sceneKept = true, busy = false, seqCountdown = SEQ_COUNTDOWN) }
+        bindTwoShot(owner, front = true) {
+            seqJob?.cancel()
+            seqJob = viewModelScope.launch {
+                _ui.update { it.copy(seqStage = SeqStage.FRONT_COUNTDOWN, busy = false, seqCountdown = SEQ_COUNTDOWN) }
+                for (n in SEQ_COUNTDOWN downTo 1) { _ui.update { it.copy(seqCountdown = n) }; delay(1000) }
+                takeFront()
+            }
+        }
+    }
+
+    /** "Start again": always there during the second shot. The scene shot is dropped and the back camera comes back. */
     fun cancelSequential() {
-        seqJob?.cancel(); seqBack?.recycle(); seqBack = null
-        _ui.update { it.copy(seqStage = SeqStage.BACK_READY, busy = false) }
-        lastOwner?.let { bindSequential(it, front = false) }
+        seqJob?.cancel(); shotJob?.cancel(); seqBack?.recycle(); seqBack = null
+        compositor.setStill(Cam.BACK, null)
+        _ui.update { it.copy(seqStage = SeqStage.BACK_READY, sceneKept = false, busy = false) }
+        lastOwner?.let { bindTwoShot(it, front = false) }
     }
 
     private fun takeFront() {
+        val owner = lastOwner ?: return
+        if (_ui.value.seqStage != SeqStage.FRONT_COUNTDOWN) return
         _ui.update { it.copy(seqStage = SeqStage.WORKING, busy = true) }
         sound.play(MediaActionSound.SHUTTER_CLICK)
-        capture { front ->
+        // a still that does not come back within the limit counts as a failed front shot: the scene is kept
+        val gen = bindGeneration
+        shotJob?.cancel()
+        shotJob = viewModelScope.launch { delay(LivePolicy.SHOT_LIMIT_MS); if (_ui.value.seqStage == SeqStage.WORKING && seqBack != null) cameraLost(gen) }
+        capture(owner) { front ->
+            shotJob?.cancel()
             val back = seqBack
-            if (front == null || back == null) { fail(R.string.msg_capture_failed); resetSeq(); return@capture }
-            viewModelScope.launch {
-                val uri = withContext(Dispatchers.Default) {
-                    val turn = _ui.value.turn
-                    val land = turn != FrameTurn.NONE
-                    val b2 = PhotoComposer.turn(back, turn); val f2 = PhotoComposer.turn(front, turn)
-                    val (sw, sh) = VideoPresets.frameSize(SEQ_W, _ui.value.capture.aspect)
-                    val out = PhotoComposer.compose(b2, f2, _ui.value.layout, sw, sh, prefs.mirrorSaved.value)
-                    if (b2 !== back) b2.recycle(); if (f2 !== front) f2.recycle()
-                    val u = MediaSaver.savePhoto(getApplication(), out)
-                    out.recycle(); back.recycle(); front.recycle(); u
-                }
-                seqBack = null
-                if (uri == null) fail(R.string.msg_save_failed) else saved(uri, false)
-                resetSeq()
-            }
+            if (_ui.value.seqStage != SeqStage.WORKING || back == null) { front?.recycle(); return@capture }
+            if (front == null) { cameraLost(bindGeneration); return@capture }
+            seqBack = null
+            finishTwoShot(back, front)
         }
     }
 
-    private fun resetSeq() {
-        _ui.update { it.copy(seqStage = SeqStage.BACK_READY, busy = false) }
-        lastOwner?.let { bindSequential(it, front = false) }
+    /** Joins the shots in the chosen layout, saves the picture and keeps both shots for "Change the look". */
+    private fun finishTwoShot(back: Bitmap, front: Bitmap?) {
+        viewModelScope.launch {
+            val spec = _ui.value.layout.copy(pipOverride = null)
+            val aspect = _ui.value.capture.aspect
+            val turn = _ui.value.turn
+            val uri = withContext(Dispatchers.Default) {
+                val out = composePair(back, front, spec, aspect, turn)
+                MediaSaver.savePhoto(getApplication(), out).also { out.recycle() }
+            }
+            if (uri == null) { back.recycle(); front?.recycle(); fail(R.string.msg_save_failed) }
+            else {
+                pair?.let { (b, f) -> b.recycle(); f?.recycle() }
+                pair = back to front
+                pairAspect = aspect; pairTurn = turn
+                saved(uri, false, relook = front != null, spec = spec)
+            }
+            resetSeq()
+        }
     }
 
-    private fun capture(done: (Bitmap?) -> Unit) {
-        val ic = imageCapture ?: return done(null)
+    /**
+     * The two stills in the layout. The front still is the true picture (as the lens saw it); "Mirror the front camera in
+     * saved files" flips it, the same rule as in live dual, where the compositor draws the saved frame.
+     */
+    private fun composePair(back: Bitmap, front: Bitmap?, spec: LayoutSpec, aspect: OutputAspect, turn: FrameTurn): Bitmap {
+        val b2 = PhotoComposer.turn(back, turn); val f2 = if (front != null) PhotoComposer.turn(front, turn) else b2
+        val (sw, sh) = VideoPresets.frameSize(SEQ_W, aspect)
+        val out = PhotoComposer.compose(b2, f2, if (front == null) spec.copy(mode = LayoutMode.SINGLE, swapped = false) else spec, sw, sh, prefs.mirrorSaved.value)
+        if (b2 !== back) b2.recycle(); if (f2 !== front && f2 !== b2) f2.recycle()
+        return out
+    }
+
+    private fun resetSeq() {
+        compositor.setStill(Cam.BACK, null)
+        _ui.update { it.copy(seqStage = SeqStage.BACK_READY, sceneKept = false, busy = false) }
+        if (_ui.value.pipe == Pipe.TWO_SHOT || _ui.value.pipe == Pipe.NONE) lastOwner?.let { bindTwoShot(it, front = false) }
+    }
+
+    /**
+     * One still from the bound camera: upright, cut to the field the preview shows (the view port), never mirrored, and at
+     * most [MAX_SHOT] pixels on its long side (two of them are kept in memory). A capture that finds its use case unbound
+     * (the cameras were taken meanwhile) binds again and tries once more.
+     */
+    private fun capture(owner: LifecycleOwner, retry: Boolean = true, done: (Bitmap?) -> Unit) {
+        val ic = imageCapture
+        val p = provider
+        if (ic == null || p == null || !CameraHub.holds(this) || !runCatching { p.isBound(ic) }.getOrDefault(false)) {
+            if (!retry) return done(null)
+            bindTwoShot(owner, _ui.value.seqFront) { capture(owner, retry = false, done = done) }
+            return
+        }
         ic.takePicture(ContextCompat.getMainExecutor(getApplication()), object : ImageCapture.OnImageCapturedCallback() {
             override fun onCaptureSuccess(image: ImageProxy) {
-                val bmp = runCatching {
-                    val raw = image.toBitmap()
-                    val r = image.imageInfo.rotationDegrees
-                    if (r == 0) raw else Bitmap.createBitmap(raw, 0, 0, raw.width, raw.height, android.graphics.Matrix().apply { postRotate(r.toFloat()) }, true)
-                }.getOrNull()
+                val bmp = runCatching { Stills.upright(image.toBitmap(), image.cropRect, image.imageInfo.rotationDegrees, MAX_SHOT) }.getOrNull()
                 image.close()
                 done(bmp)
             }
-            override fun onError(exception: ImageCaptureException) { done(null) }
+            override fun onError(exception: ImageCaptureException) {
+                if (retry) bindTwoShot(owner, _ui.value.seqFront) { capture(owner, retry = false, done = done) }
+                else done(null)
+            }
         })
     }
 
     // ------------------------------------------------------------------------------------ results
 
-    private fun saved(uri: Uri, video: Boolean) {
+    private fun saved(uri: Uri, video: Boolean, relook: Boolean = false, spec: LayoutSpec = _ui.value.layout) {
         if (!video && consumeFreeSave) { prefs.useFreeProSave(); consumeFreeSave = false }
         prefs.successCount = prefs.successCount + 1
-        _ui.update { it.copy(busy = false, saved = uri, savedIsVideo = video) }
+        if (!relook) { pair?.let { (b, f) -> b.recycle(); f?.recycle() }; pair = null }
+        val info = ResultInfo(uri, video, relook, spec)
+        // The result opens by itself once, after the very first save. After that only the thumbnail changes, so shooting stays fast.
+        val first = !prefs.firstResultShown
+        if (first) prefs.firstResultShown = true
+        // once, after the second save, on a phone that does not list the pair and has never tried: the quiet offer
+        val s = _ui.value.support
+        val offer = !first && !prefs.trialOfferDone && Build.VERSION.SDK_INT >= 30 && s is DualSupport.Unsupported && s.canTry && trial.state == TrialState.NONE && prefs.successCount >= 2 && !simulate()
+        _ui.update { it.copy(busy = false, saved = uri, savedIsVideo = video, lastItem = info, result = if (first) info.copy(first = true) else it.result, offerTrial = it.offerTrial || offer) }
+        loadThumb(info)
+        com.bumustudios.dualcam.days.DayWidget.refresh(getApplication())
+    }
+
+    private fun loadThumb(info: ResultInfo) {
+        viewModelScope.launch {
+            val bmp = withContext(Dispatchers.IO) { Thumbs.load(getApplication(), info.uri, info.isVideo, 256) }
+            _ui.update { if (it.lastItem?.uri == info.uri) it.copy(thumb = bmp) else it }
+        }
+    }
+
+    /** The answer to the offer. Either answer ends it for good; the button on the This phone screen stays. */
+    fun answerTrialOffer(tryIt: Boolean) {
+        prefs.trialOfferDone = true
+        _ui.update { it.copy(offerTrial = false) }
+        val s = _ui.value.support
+        if (!tryIt || Build.VERSION.SDK_INT < 30 || s !is DualSupport.Unsupported || !s.canTry) return
+        // the offer comes right after a save, while the camera may still be on its way back to the first shot: wait for it
+        viewModelScope.launch {
+            var waited = 0
+            // ... and until that camera has really opened: opening both directly while it is still on its way loses them again
+            fun settled() = !_ui.value.recording && !_ui.value.busy && _ui.value.seqStage == SeqStage.BACK_READY && _ui.value.hasFrames &&
+                android.os.SystemClock.elapsedRealtime() - twoShotBoundAt > 1500
+            while (waited < 8000 && !settled()) { delay(100); waited += 100 }
+            val now = _ui.value
+            if (Build.VERSION.SDK_INT >= 30 && !now.recording && !now.trialRunning && now.seqStage == SeqStage.BACK_READY && now.pipe == Pipe.TWO_SHOT) runTrial()
+            else if (BuildConfig.DEBUG) android.util.Log.d("Duovue", "trial after the offer not started: stage=${now.seqStage} pipe=${now.pipe} busy=${now.busy}")
+        }
+    }
+
+    /** A tap on the thumbnail: the result of the last save, if there is one from this visit. */
+    fun openResult(): Boolean {
+        val last = _ui.value.lastItem ?: return false
+        _ui.update { it.copy(result = last) }
+        return true
+    }
+
+    fun closeResult() = _ui.update { it.copy(result = null) }
+
+    /** "Change the look" on the result of a two-shot photo: the same two shots in another layout, written over the same file. */
+    fun relook(change: (LayoutSpec) -> LayoutSpec) {
+        val r = _ui.value.result ?: return
+        val (back, front) = pair ?: return
+        if (!r.relook || _ui.value.relooking) return
+        val spec = change(r.spec).copy(pipOverride = null)
+        if (spec == r.spec) return
+        _ui.update { it.copy(relooking = true) }
+        viewModelScope.launch {
+            val ok = withContext(Dispatchers.Default) {
+                val out = composePair(back, front, spec, pairAspect, pairTurn)
+                MediaSaver.overwritePhoto(getApplication(), r.uri, out).also { out.recycle() }
+            }
+            val info = r.copy(spec = spec, version = r.version + 1)
+            _ui.update { it.copy(relooking = false, result = if (ok) info else it.result, lastItem = if (ok && it.lastItem?.uri == r.uri) info else it.lastItem, message = if (ok) it.message else UiMessage(R.string.msg_save_failed)) }
+            if (ok) loadThumb(info)
+        }
+    }
+
+    /**
+     * "Join 2 photos": two pictures the person chose with the system's photo picker become a two-sided picture, the first
+     * as the big one. No camera and no permission are needed, so it also gives older pictures a use. The result opens with
+     * "Change the look", like a two-shot photo.
+     */
+    fun joinPhotos(a: Uri, b: Uri) {
+        if (_ui.value.busy) return
+        _ui.update { it.copy(busy = true) }
+        viewModelScope.launch {
+            val spec = (layoutBeforeSingle ?: _ui.value.layout).let { if (it.mode == LayoutMode.SINGLE) it.copy(mode = LayoutMode.PIP) else it }.copy(pipOverride = null, swapped = false)
+            val made = withContext(Dispatchers.IO) {
+                val first = Stills.fromPicker(getApplication(), a, MAX_SHOT); val second = Stills.fromPicker(getApplication(), b, MAX_SHOT)
+                if (first == null || second == null) { first?.recycle(); second?.recycle(); return@withContext null }
+                val out = composePair(first, second, spec, OutputAspect.PORTRAIT, FrameTurn.NONE)
+                val uri = MediaSaver.savePhoto(getApplication(), out).also { out.recycle() }
+                if (uri == null) { first.recycle(); second.recycle(); null } else Triple(uri, first, second)
+            }
+            if (made == null) { fail(R.string.msg_join_failed); return@launch }
+            pair?.let { (x, y) -> x.recycle(); y?.recycle() }
+            pair = made.second to made.third
+            pairAspect = OutputAspect.PORTRAIT; pairTurn = FrameTurn.NONE
+            saved(made.first, false, relook = true, spec = spec)
+            _ui.update { it.copy(result = it.lastItem) }
+        }
+    }
+
+    /** Delete on the result screen. */
+    fun deleteResult() {
+        val r = _ui.value.result ?: return
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) { runCatching { getApplication<Application>().contentResolver.delete(r.uri, null, null) } }
+            if (pair != null && r.relook) { pair?.let { (b, f) -> b.recycle(); f?.recycle() }; pair = null }
+            _ui.update { it.copy(result = null, lastItem = if (it.lastItem?.uri == r.uri) null else it.lastItem, thumb = if (it.lastItem?.uri == r.uri) null else it.thumb) }
+            refreshLatest()
+        }
+    }
+
+    /** The newest picture or video of the app for the thumbnail next to the shutter (after a start, or a change in the gallery). */
+    fun refreshLatest() {
+        viewModelScope.launch {
+            val newest = withContext(Dispatchers.IO) { MediaSaver.list(getApplication()).firstOrNull() }
+            if (newest == null) { if (_ui.value.lastItem == null) _ui.update { it.copy(thumb = null) }; return@launch }
+            if (_ui.value.lastItem?.uri == newest.uri) return@launch
+            val bmp = withContext(Dispatchers.IO) { Thumbs.load(getApplication(), newest.uri, newest.isVideo, 256) }
+            _ui.update { if (it.lastItem == null) it.copy(thumb = bmp) else it }
+        }
     }
 
     private fun fail(@StringRes res: Int, reason: String = "") {
@@ -952,16 +1507,21 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
     override fun onCleared() {
         watchThermal(false)
         runCatching { if (_ui.value.recording) recorder?.stop() }
-        runCatching { provider?.unbindAll() }
+        closeDirect()
+        if (CameraHub.holds(this)) { runCatching { provider?.unbindAll() }; CameraHub.drop(this) }
         comp?.release()
         sound.release()
     }
 
     companion object {
-        const val WATCHDOG_MS = 2000
+        const val WATCHDOG_MS = LivePolicy.WATCHDOG_MS
         const val PHOTO_W = 1080
         const val PHOTO_H = 1920
         const val SEQ_W = 1440
         const val SEQ_H = 2560
+        /** Seconds between the scene shot and the front shot. */
+        const val SEQ_COUNTDOWN = 2
+        /** Long side of a kept shot, in pixels. */
+        const val MAX_SHOT = 2560
     }
 }

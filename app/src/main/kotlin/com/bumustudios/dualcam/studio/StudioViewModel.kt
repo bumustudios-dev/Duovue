@@ -75,7 +75,9 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
         private set
     private var sources: Map<Cam, Uri> = emptyMap()
     private var audioUri: Uri? = null
-    private var opened: Uri? = null
+    /** The video that was opened (the editor shows its first picture while the player gets ready). */
+    var opened: Uri? = null
+        private set
     private var masterInfo: MediaInfo? = null
     private var exporter: StudioExporter? = null
     @Volatile private var quickCancelled = false

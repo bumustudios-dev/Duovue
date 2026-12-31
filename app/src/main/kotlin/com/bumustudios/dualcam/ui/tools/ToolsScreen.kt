@@ -26,6 +26,8 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -49,7 +51,6 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.bumustudios.dualcam.BuildConfig
 import com.bumustudios.dualcam.R
 import com.bumustudios.dualcam.ui.Routes
-import com.bumustudios.dualcam.ui.components.AppBottomNav
 
 /**
  * The studio's other apps, one card each, so someone who came for one job finds the next one.
@@ -100,14 +101,10 @@ fun ToolsScreen(onNavigate: (String) -> Unit, modifier: Modifier = Modifier) {
         modifier = modifier,
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.tools_title)) },
+                title = { Text(stringResource(R.string.tools_title), style = MaterialTheme.typography.headlineSmall) },
+                navigationIcon = { androidx.compose.material3.IconButton(onClick = { onNavigate(Routes.ABOUT) }) { androidx.compose.material3.Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.cd_back)) } },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
             )
-        },
-        bottomBar = {
-            Column(modifier = Modifier.background(MaterialTheme.colorScheme.surfaceContainerLow).navigationBarsPadding()) {
-                AppBottomNav(currentRoute = Routes.TOOLS, onNavigate = onNavigate)
-            }
         },
     ) { inner ->
         LazyColumn(

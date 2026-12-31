@@ -58,28 +58,6 @@ import com.bumustudios.dualcam.ui.camera.ProTag
 
 private val Clear = Color.Transparent
 
-/** The one permanent entry to the Pro screen: "Duovue Pro", with the state in one line. */
-@Composable
-fun ProEntryRow(onOpen: () -> Unit) {
-    val ctx = LocalContext.current
-    val state by Pro.get(ctx).state.collectAsState()
-    val used by Prefs.get(ctx).freeProSavesUsed.collectAsState()
-    val line = when {
-        !BuildConfig.PLAY_BILLING -> stringResource(R.string.pro_all_included)
-        state.owned -> stringResource(R.string.pro_owned)
-        state.pending -> stringResource(R.string.pro_pending)
-        else -> stringResource(R.string.set_pro_body, ProGate.freeLeft(used))
-    }
-    ListItem(
-        modifier = Modifier.clickable(onClick = onOpen),
-        leadingContent = { Icon(Icons.Rounded.WorkspacePremium, null, tint = MaterialTheme.colorScheme.primary) },
-        headlineContent = { Text(stringResource(R.string.pro_title)) },
-        supportingContent = { Text(line) },
-        trailingContent = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null) },
-        colors = ListItemDefaults.colors(containerColor = Clear),
-    )
-}
-
 @Composable
 private fun SectionTitle(title: Int, pro: Boolean, onPro: () -> Unit) {
     Row(Modifier.padding(start = 16.dp, top = 16.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {

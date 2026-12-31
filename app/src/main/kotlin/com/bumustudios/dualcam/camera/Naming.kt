@@ -20,6 +20,19 @@ object Naming {
         return "${prefix}_${FOLDER}_${f.format(Date(t))}"
     }
 
+    private val stamp = Regex("^(?:IMG|VID)_${FOLDER}_(\\d{8}_\\d{6})")
+
+    /**
+     * The moment a file of ours was made, read back from its name; null for a name that is not ours. The media library's
+     * own "added" time is set by Android and moves when a file is copied or restored; the name does not.
+     */
+    fun timeOf(name: String, tz: TimeZone = TimeZone.getDefault()): Long? {
+        val m = stamp.find(name) ?: return null
+        val f = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US)
+        f.timeZone = tz; f.isLenient = false
+        return runCatching { f.parse(m.groupValues[1])?.time }.getOrNull()
+    }
+
     /** [name] with " (n)" before the extension, for n >= 1; n = 0 is the name itself. */
     fun withCollisionSuffix(name: String, n: Int): String {
         if (n <= 0) return name

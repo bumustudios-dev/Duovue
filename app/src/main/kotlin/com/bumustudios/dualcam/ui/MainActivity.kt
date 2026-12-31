@@ -74,15 +74,17 @@ class MainActivity : ComponentActivity() {
                                 onGallery = { nav(Routes.GALLERY) },
                                 onSettings = { nav(Routes.SETTINGS) },
                                 onPro = { nav(Routes.PRO) },
+                                onSupport = { nav(Routes.SUPPORT) },
                                 onSaved = { afterSave() },
                             )
                         },
                         gallery = { nav -> GalleryScreen(onNavigate = nav) },
                         tools = { nav -> ToolsScreen(nav) },
                         settings = { back, nav -> SettingsScreen(onBack = back, onNavigate = nav) },
-                        about = { back -> AboutScreen(back) },
+                        about = { back -> AboutScreen(back, onMoreApps = { navController.navigate(Routes.TOOLS) { launchSingleTop = true } }) },
                         pro = { back -> ProScreen(onBack = back) },
-                        support = { back -> SupportScreen(onBack = back) },
+                        // "Try both cameras" goes straight back to the camera, where the trial runs
+                        support = { back -> SupportScreen(onBack = back, onTry = { navController.popBackStack(Routes.CAMERA, false) }) },
                     )
                 }
             }

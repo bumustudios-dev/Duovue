@@ -33,11 +33,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.bumustudios.dualcam.BuildConfig
 import com.bumustudios.dualcam.R
-import com.bumustudios.dualcam.ui.components.BrandLogoTile
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AboutScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
+fun AboutScreen(onBack: () -> Unit, modifier: Modifier = Modifier, onMoreApps: (() -> Unit)? = null) {
     var licenses by remember { mutableStateOf(false) }
     Scaffold(
         modifier = modifier,
@@ -54,15 +53,22 @@ fun AboutScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Spacer(Modifier.height(4.dp))
-            BrandLogoTile(size = 72.dp)
+            com.bumustudios.dualcam.ui.camera.BrandMark(72.dp)
             Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineSmall)
             Text(stringResource(R.string.about_version, BuildConfig.VERSION_NAME.removeSuffix("-debug")), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(stringResource(R.string.about_body), style = MaterialTheme.typography.bodyMedium)
-            Card(R.string.about_privacy_title, R.string.about_privacy, MaterialTheme.colorScheme.tertiaryContainer, MaterialTheme.colorScheme.onTertiaryContainer)
+            Card(R.string.about_privacy_title, R.string.about_privacy, MaterialTheme.colorScheme.surfaceContainerHigh, MaterialTheme.colorScheme.onSurface)
             Card(R.string.about_limits_title, R.string.about_limits, MaterialTheme.colorScheme.surfaceContainerHighest, MaterialTheme.colorScheme.onSurface)
             OutlinedButton(onClick = { licenses = true }, shape = RoundedCornerShape(14.dp)) { Text(stringResource(R.string.about_licenses)) }
             val ctx = androidx.compose.ui.platform.LocalContext.current
+            val subject = stringResource(R.string.set_feedback_subject)
             OutlinedButton(onClick = { com.bumustudios.dualcam.ui.openUrl(ctx, SOURCE_URL) }, shape = RoundedCornerShape(14.dp)) { Text(stringResource(R.string.about_source)) }
+            OutlinedButton(onClick = {
+                val i = android.content.Intent(android.content.Intent.ACTION_SENDTO, android.net.Uri.parse("mailto:" + com.bumustudios.dualcam.ui.settings.FEEDBACK_ADDRESS)).putExtra(android.content.Intent.EXTRA_SUBJECT, subject + " " + BuildConfig.VERSION_NAME)
+                runCatching { ctx.startActivity(i) }
+            }, shape = RoundedCornerShape(14.dp)) { Text(stringResource(R.string.set_feedback)) }
+            // the studio's other apps: one row here, not a tab of the camera; only where the app comes from a store
+            if (onMoreApps != null && BuildConfig.PLAY_BILLING) OutlinedButton(onClick = onMoreApps, shape = RoundedCornerShape(14.dp)) { Text(stringResource(R.string.about_more_apps)) }
             Text(stringResource(R.string.about_studio), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(16.dp))
         }

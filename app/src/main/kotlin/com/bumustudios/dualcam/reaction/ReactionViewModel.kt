@@ -45,6 +45,10 @@ data class ReactionUi(
     val saved: Uri? = null,
     val failed: Boolean = false,
     val showProOffer: Boolean = false,
+    /** The camera is held by Android or another app, or stopped: a sentence is shown and it is started again by itself. */
+    val cameraWaiting: Boolean = false,
+    /** The second take of a two-take video: the clip is the scene that was just filmed; free, starts by itself, closes when saved. */
+    val twoTake: Boolean = false,
 )
 
 class ReactionViewModel(app: Application) : AndroidViewModel(app) {
@@ -103,11 +107,23 @@ class ReactionViewModel(app: Application) : AndroidViewModel(app) {
     fun setFrontCamera(front: Boolean) { _ui.update { it.copy(frontCamera = front) }; engine.cameraIsFront = front }
 
     fun setMic(on: Boolean) = _ui.update { it.copy(micOn = on) }
+    fun setCameraWaiting(w: Boolean) { if (_ui.value.cameraWaiting != w) _ui.update { it.copy(cameraWaiting = w) } }
 
     fun pickClip(uri: Uri) {
         if (_ui.value.take != TakeState.IDLE) return
         _ui.update { it.copy(clip = uri, clipFailed = false, saved = null) }
-        engine.loadClip(uri) { ok -> main.post { _ui.update { it.copy(clipFailed = !ok, clipDurationMs = engine.clipDurationUs / 1000) } } }
+        engine.loadClip(uri) { ok -> main.post { _ui.update { it.copy(clipFailed = !ok, clipDurationMs = engine.clipDurationUs / 1000) }; if (ok && _ui.value.twoTake) record() } }
+    }
+
+    /**
+     * The second take of a two-take video ([first] is the scene the camera screen just filmed): the person's own layout,
+     * the front camera, and the recording starts by itself after the countdown. Saving it is free: it is the plain video
+     * of a phone without live dual, not the Reaction tool.
+     */
+    fun startTwoTake(first: Uri, layout: LayoutSpec) {
+        _ui.update { it.copy(twoTake = true, layout = layout) }
+        engine.layout = layout
+        pickClip(first)
     }
 
     // ------------------------------------------------------------------------------------------ a take
@@ -118,7 +134,7 @@ class ReactionViewModel(app: Application) : AndroidViewModel(app) {
     fun record() {
         val s = _ui.value
         if (s.clip == null || s.clipFailed || s.take != TakeState.IDLE) return
-        decision = pro.decide(com.bumustudios.dualcam.billing.ProFeature.REACTION)
+        decision = if (s.twoTake) ProAccess.Decision.ALLOWED else pro.decide(com.bumustudios.dualcam.billing.ProFeature.REACTION)
         if (decision == ProAccess.Decision.BLOCKED) { _ui.update { it.copy(showProOffer = true) }; return }
         _ui.update { it.copy(take = TakeState.COUNTDOWN, countdown = COUNTDOWN_S, saved = null, failed = false) }
         countdownJob = viewModelScope.launch {

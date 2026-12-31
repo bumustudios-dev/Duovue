@@ -74,6 +74,8 @@ class ReactionEngine(private val context: Context) {
     private var camHasFrame = false
     /** Frames the camera delivered; the screen shows "starting" until the first. */
     @Volatile var cameraFrames = 0
+    /** uptimeMillis of the camera's last frame, 0 before the first one (the activity's watchdog reads it). */
+    @Volatile var lastCameraFrameMs = 0L
         private set
 
     // clip
@@ -117,7 +119,7 @@ class ReactionEngine(private val context: Context) {
             camSize = request.resolution
             val st = SurfaceTexture(camTexId)
             st.setDefaultBufferSize(request.resolution.width, request.resolution.height)
-            st.setOnFrameAvailableListener({ camNew = true; cameraFrames++ }, gl)
+            st.setOnFrameAvailableListener({ camNew = true; cameraFrames++; lastCameraFrameMs = android.os.SystemClock.uptimeMillis() }, gl)
             camSt = st
             val surface = Surface(st)
             request.provideSurface(surface, glExecutor) {

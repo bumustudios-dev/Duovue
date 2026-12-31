@@ -6,16 +6,13 @@ S = {}
 def s(key, en, tr, es, pt, ar): S[key] = dict(zip(L,[en,tr,es,pt,ar]))
 
 s('app_name','Duovue','Duovue','Duovue','Duovue','Duovue')   # the launcher label; one string so a rename is a one-line change
-s('nav_camera','Camera','Kamera','Cámara','Câmera','الكاميرا')
 s('nav_gallery','Gallery','Galeri','Galería','Galeria','المعرض')
-s('nav_tools','Tools','Araçlar','Herramientas','Ferramentas','الأدوات')
 s('nav_settings','Settings','Ayarlar','Ajustes','Ajustes','الإعدادات')
 s('cancel','Cancel','İptal','Cancelar','Cancelar','إلغاء')
 s('close','Close','Kapat','Cerrar','Fechar','إغلاق')
 s('set_title','Settings','Ayarlar','Ajustes','Ajustes','الإعدادات')
 s('set_language','Language','Dil','Idioma','Idioma','اللغة')
 s('set_language_system','Phone default','Telefon varsayılanı','Predeterminado del teléfono','Padrão do celular','افتراضي الهاتف')
-s('set_about_group','About','Hakkında','Acerca de','Sobre','حول')
 s('set_privacy_policy','Privacy policy','Gizlilik politikası','Política de privacidad','Política de privacidade','سياسة الخصوصية')
 s('set_feedback','Send feedback','Geri bildirim gönder','Enviar comentarios','Enviar feedback','إرسال ملاحظات')
 s('set_feedback_subject','Duovue feedback','Duovue geri bildirimi','Comentarios sobre Duovue','Feedback sobre o Duovue','ملاحظات حول Duovue')
@@ -33,7 +30,6 @@ s('tools_subtitle','More free apps from the same studio: no watermark, no accoun
 s('tools_open','Open','Aç','Abrir','Abrir','فتح')
 s('tools_get','Get it on Google Play','Google Play\'den edinin','Consíguelo en Google Play','Baixe no Google Play','احصل عليه من Google Play')
 s('cd_back','Back','Geri','Atrás','Voltar','رجوع')
-s('cd_share','Share','Paylaş','Compartir','Compartilhar','مشاركة')
 s('cd_delete','Delete','Sil','Eliminar','Excluir','حذف')
 
 
@@ -64,22 +60,9 @@ s('cd_swap','Swap cameras','Kameraları değiştir','Intercambiar cámaras','Tro
 s('cd_shutter','Take photo','Fotoğraf çek','Hacer foto','Tirar foto','التقاط صورة')
 s('cd_record','Start recording','Kaydı başlat','Empezar a grabar','Iniciar gravação','بدء التسجيل')
 s('cd_stop','Stop recording','Kaydı durdur','Detener grabación','Parar gravação','إيقاف التسجيل')
-s('perm_title','Camera access','Kamera erişimi','Acceso a la cámara','Acesso à câmera','الوصول إلى الكاميرا')
-s('perm_body','Duovue needs the camera to take pictures and videos, and the microphone to record sound. Nothing leaves your phone.','Duovue fotoğraf ve video çekmek için kameraya, ses kaydetmek için mikrofona ihtiyaç duyar. Hiçbir şey telefonunuzdan çıkmaz.','Duovue necesita la cámara para hacer fotos y vídeos y el micrófono para grabar sonido. Nada sale de tu teléfono.','O Duovue precisa da câmera para tirar fotos e gravar vídeos e do microfone para gravar o som. Nada sai do seu celular.','يحتاج Duovue إلى الكاميرا لالتقاط الصور والفيديو وإلى الميكروفون لتسجيل الصوت. لا يغادر شيء هاتفك.')
-s('perm_grant','Allow access','Erişime izin ver','Permitir el acceso','Permitir acesso','السماح بالوصول')
 s('perm_settings','Open app settings','Uygulama ayarlarını aç','Abrir los ajustes de la app','Abrir as configurações do app','فتح إعدادات التطبيق')
-s('unsupported_title','Two cameras at once: not on this phone','İki kamera aynı anda: bu telefonda yok','Dos cámaras a la vez: no en este teléfono','Duas câmeras ao mesmo tempo: não neste celular','كاميرتان معًا: غير متاحة في هذا الهاتف')
-s('unsupported_body','Live dual video is not supported on your phone. You can take a dual photo in two shots (back, then front, joined), and record video with one camera at a time, switching between them while you record.','Canlı çift kameralı video telefonunuzda desteklenmiyor. İki çekimde çift fotoğraf çekebilir (önce arka, sonra ön, birleştirilmiş) ve kayıt sırasında aralarında geçiş yaparak tek kamerayla video kaydedebilirsiniz.','El vídeo doble en directo no es compatible con tu teléfono. Puedes hacer una foto doble en dos tomas (trasera y luego frontal, unidas) y grabar vídeo con una cámara cada vez, cambiando entre ellas mientras grabas.','O vídeo duplo ao vivo não é compatível com o seu celular. Você pode tirar uma foto dupla em duas tomadas (traseira e depois frontal, unidas) e gravar vídeo com uma câmera por vez, alternando entre elas durante a gravação.','الفيديو المزدوج المباشر غير مدعوم في هاتفك. يمكنك التقاط صورة مزدوجة بلقطتين (الخلفية ثم الأمامية مدمجتين)، وتسجيل فيديو بكاميرا واحدة في كل مرة مع التبديل بينهما أثناء التسجيل.')
-s('unsupported_old_android','Live dual video needs Android 11 or newer. You can still take a dual photo: Duovue shoots the back photo, then the front photo, and joins them.','Canlı çift kameralı video için Android 11 veya üstü gerekir. Yine de çift fotoğraf çekebilirsiniz: Duovue önce arka, sonra ön fotoğrafı çeker ve birleştirir.','El vídeo doble en directo requiere Android 11 o superior. Aun así puedes hacer una foto doble: Duovue hace la foto trasera, luego la frontal y las une.','O vídeo duplo ao vivo exige Android 11 ou superior. Você ainda pode tirar uma foto dupla: o Duovue tira a foto traseira, depois a frontal e as une.','يتطلب الفيديو المزدوج المباشر Android 11 أو أحدث. ما زال بإمكانك التقاط صورة مزدوجة: يلتقط Duovue الصورة الخلفية ثم الأمامية ويدمجهما.')
-s('unsupported_one_camera','This phone does not report both a front and a back camera, so a dual picture is not possible.','Bu telefon hem ön hem arka kamera bildirmiyor, bu yüzden çift fotoğraf mümkün değil.','Este teléfono no indica una cámara frontal y una trasera, así que no es posible hacer una foto doble.','Este celular não informa uma câmera frontal e uma traseira, então não é possível tirar uma foto dupla.','لا يبلّغ هذا الهاتف عن كاميرا أمامية وأخرى خلفية، لذلك لا يمكن التقاط صورة مزدوجة.')
-s('seq_hint','Dual photo in two shots: tap once for the back camera, then the front camera shoots after a short countdown.','İki çekimli çift fotoğraf: arka kamera için bir kez dokunun, ardından kısa bir geri sayımla ön kamera çeker.','Foto doble en dos tomas: toca una vez para la cámara trasera y la frontal dispara tras una breve cuenta atrás.','Foto dupla em duas tomadas: toque uma vez para a câmera traseira e a frontal dispara após uma breve contagem.','صورة مزدوجة بلقطتين: المس مرة واحدة للكاميرا الخلفية ثم تلتقط الأمامية بعد عدّ تنازلي قصير.')
-s('seq_front_now','Front camera in %1$d','Ön kamera %1$d sn sonra','Cámara frontal en %1$d','Câmera frontal em %1$d','الكاميرا الأمامية بعد %1$d')
-s('sim_banner','Debug: one camera is used for both windows','Hata ayıklama: iki pencere için tek kamera kullanılıyor','Depuración: una sola cámara para las dos ventanas','Depuração: uma câmera para as duas janelas','تصحيح: كاميرا واحدة للنافذتين')
 s('msg_no_audio','Recording without sound: the microphone is not available','Sessiz kayıt: mikrofon kullanılamıyor','Grabando sin sonido: el micrófono no está disponible','Gravando sem som: o microfone não está disponível','تسجيل بدون صوت: الميكروفون غير متاح')
 s('msg_mic_off','Microphone is off: videos will have no sound. Tap to allow.','Mikrofon kapalı: videolarda ses olmaz. İzin vermek için dokunun.','El micrófono está desactivado: los vídeos no tendrán sonido. Toca para permitirlo.','O microfone está desativado: os vídeos ficarão sem som. Toque para permitir.','الميكروفون مغلق: لن يكون للفيديو صوت. المس للسماح.')
-s('msg_camera_busy','The camera is in use by another app. Close it and try again.','Kamera başka bir uygulama tarafından kullanılıyor. Onu kapatıp tekrar deneyin.','Otra app está usando la cámara. Ciérrala e inténtalo de nuevo.','Outro app está usando a câmera. Feche-o e tente de novo.','الكاميرا مستخدمة من تطبيق آخر. أغلقه وحاول مرة أخرى.')
-s('msg_dual_failed','Both cameras could not be started together on this phone. Switched to dual photo in two shots.','İki kamera bu telefonda birlikte başlatılamadı. İki çekimli çift fotoğrafa geçildi.','No se pudieron iniciar las dos cámaras juntas en este teléfono. Se cambió a la foto doble en dos tomas.','Não foi possível iniciar as duas câmeras juntas neste celular. Mudamos para a foto dupla em duas tomadas.','تعذر تشغيل الكاميرتين معًا في هذا الهاتف. تم التحويل إلى الصورة المزدوجة بلقطتين.')
-s('msg_camera_failed','The camera could not be started.','Kamera başlatılamadı.','No se pudo iniciar la cámara.','Não foi possível iniciar a câmera.','تعذر تشغيل الكاميرا.')
 s('msg_capture_failed','The picture could not be taken. Try again.','Fotoğraf çekilemedi. Tekrar deneyin.','No se pudo hacer la foto. Inténtalo de nuevo.','Não foi possível tirar a foto. Tente de novo.','تعذر التقاط الصورة. حاول مرة أخرى.')
 s('msg_save_failed','The file could not be saved. Check the free space on your phone.','Dosya kaydedilemedi. Telefonunuzdaki boş alanı kontrol edin.','No se pudo guardar el archivo. Comprueba el espacio libre del teléfono.','Não foi possível salvar o arquivo. Verifique o espaço livre do celular.','تعذر حفظ الملف. تحقق من المساحة الفارغة في هاتفك.')
 s('msg_record_failed','The video could not be recorded or saved. Check the free space and try again.','Video kaydedilemedi. Boş alanı kontrol edip tekrar deneyin.','No se pudo grabar o guardar el vídeo. Comprueba el espacio libre e inténtalo de nuevo.','Não foi possível gravar ou salvar o vídeo. Verifique o espaço livre e tente de novo.','تعذر تسجيل الفيديو أو حفظه. تحقق من المساحة الفارغة وحاول مرة أخرى.')
@@ -90,7 +73,6 @@ s('gallery_empty','Pictures and videos you take with Duovue appear here.','Duovu
 s('delete_title','Delete this file?','Bu dosya silinsin mi?','¿Eliminar este archivo?','Excluir este arquivo?','حذف هذا الملف؟')
 s('delete_body','It is removed from your phone and from the Gallery.','Telefonunuzdan ve Galeri\'den kaldırılır.','Se elimina del teléfono y de la Galería.','Ele é removido do celular e da Galeria.','تتم إزالته من هاتفك ومن المعرض.')
 s('delete_failed','The file could not be deleted.','Dosya silinemedi.','No se pudo eliminar el archivo.','Não foi possível excluir o arquivo.','تعذر حذف الملف.')
-s('set_capture','Capture','Çekim','Captura','Captura','الالتقاط')
 s('set_video_quality','Video size','Video boyutu','Tamaño del vídeo','Tamanho do vídeo','حجم الفيديو')
 s('set_video_quality_body','Falls back to 720p when the phone cannot encode 1080p.','Telefon 1080p kodlayamıyorsa 720p kullanılır.','Usa 720p si el teléfono no puede codificar 1080p.','Usa 720p quando o celular não consegue codificar 1080p.','يُستخدم 720p إذا لم يستطع الهاتف ترميز 1080p.')
 s('set_mirror','Mirror the front camera in saved files','Kaydedilen dosyalarda ön kamerayı aynala','Reflejar la cámara frontal en los archivos guardados','Espelhar a câmera frontal nos arquivos salvos','عكس الكاميرا الأمامية في الملفات المحفوظة')
@@ -98,7 +80,6 @@ s('set_mirror_body','Off saves the true picture. The live view always looks like
 
 # ==== 2.0: no ads, Pro, free basics ====
 s('save','Save','Kaydet','Guardar','Salvar','حفظ')
-s('cd_layout_single','One camera, full frame','Tek kamera, tam kare','Una cámara, a pantalla completa','Uma câmera, tela cheia','كاميرا واحدة بإطار كامل')
 s('cd_timer','Self-timer: %1$s','Zamanlayıcı: %1$s','Temporizador: %1$s','Temporizador: %1$s','المؤقت الذاتي: %1$s')
 s('timer_off','Off','Kapalı','No','Desligado','إيقاف')
 s('timer_s','%1$d s','%1$d sn','%1$d s','%1$d s','%1$d ث')
@@ -107,12 +88,8 @@ s('cd_torch_off','Turn the light off','Işığı kapat','Apagar la luz','Desliga
 s('cd_aspect','Frame shape: %1$s','Kare biçimi: %1$s','Formato: %1$s','Formato: %1$s','شكل الإطار: %1$s')
 s('cd_grid_on','Show the grid','Izgarayı göster','Mostrar la cuadrícula','Mostrar a grade','إظهار الشبكة')
 s('cd_grid_off','Hide the grid','Izgarayı gizle','Ocultar la cuadrícula','Ocultar a grade','إخفاء الشبكة')
-s('cd_timelapse','Timelapse: %1$s','Hızlandırılmış çekim: %1$s','Timelapse: %1$s','Timelapse: %1$s','التصوير المتسارع: %1$s')
 s('timelapse_off','Timelapse off','Hızlandırma kapalı','Timelapse no','Timelapse desligado','التصوير المتسارع متوقف')
 s('timelapse_every_s','1 frame every %1$d s','%1$d sn\'de 1 kare','1 fotograma cada %1$d s','1 quadro a cada %1$d s','إطار واحد كل %1$d ث')
-s('prompter_short','Prompter','Prompter','Teleprompter','Teleprompter','الملقّن')
-s('cd_prompter_on','Show the teleprompter','Teleprompter\'ı göster','Mostrar el teleprompter','Mostrar o teleprompter','إظهار الملقّن')
-s('cd_prompter_off','Hide the teleprompter','Teleprompter\'ı gizle','Ocultar el teleprompter','Ocultar o teleprompter','إخفاء الملقّن')
 s('cd_pro_tag','Pro feature. Opens Duovue Pro.','Pro özelliği. Duovue Pro\'yu açar.','Función Pro. Abre Duovue Pro.','Recurso Pro. Abre o Duovue Pro.','ميزة Pro. يفتح Duovue Pro.')
 s('cd_dim','Dim the screen while recording','Kayıt sırasında ekranı karart','Oscurecer la pantalla al grabar','Escurecer a tela durante a gravação','تعتيم الشاشة أثناء التسجيل')
 s('dim_wake','Recording %1$s. Tap to wake the screen.','Kayıt sürüyor %1$s. Ekranı açmak için dokunun.','Grabando %1$s. Toca para activar la pantalla.','Gravando %1$s. Toque para acender a tela.','جارٍ التسجيل %1$s. المس لإيقاظ الشاشة.')
@@ -126,12 +103,9 @@ s('msg_some_files_failed','One of the files could not be saved. The others are i
 s('msg_too_hot','The phone is getting hot. Consider stopping soon.','Telefon ısınıyor. Yakında durdurmayı düşünün.','El teléfono se está calentando. Plantéate parar pronto.','O celular está esquentando. Pense em parar logo.','الهاتف يسخن. فكّر في الإيقاف قريبًا.')
 s('msg_too_hot_stopped','The phone got too hot, so the recording was stopped and saved.','Telefon çok ısındı, kayıt durduruldu ve kaydedildi.','El teléfono se calentó demasiado, así que la grabación se detuvo y se guardó.','O celular esquentou demais, então a gravação foi parada e salva.','سخن الهاتف كثيرًا، لذا أُوقف التسجيل وحُفظ.')
 s('pro_title','Duovue Pro','Duovue Pro','Duovue Pro','Duovue Pro','Duovue Pro')
-s('pro_intro','Duovue Pro adds tools for people who edit, create or film for others. One purchase unlocks everything listed here and every Pro feature added later.','Duovue Pro, video düzenleyen, içerik üreten ya da başkaları için çeken kişilere araçlar ekler. Tek satın alma, burada listelenen her şeyi ve sonradan eklenecek tüm Pro özellikleri açar.','Duovue Pro añade herramientas para quien edita, crea o graba para otros. Una sola compra desbloquea todo lo de esta lista y cada función Pro que se añada después.','O Duovue Pro adiciona ferramentas para quem edita, cria ou filma para outras pessoas. Uma compra libera tudo o que está listado aqui e todo recurso Pro adicionado depois.','يضيف Duovue Pro أدوات لمن يحرّر أو يصنع محتوى أو يصوّر للآخرين. شراء واحد يفتح كل ما هو مذكور هنا وكل ميزة Pro تُضاف لاحقًا.')
 s('pro_free_stays','Everything else stays free: live dual photo and video, all layouts, zoom, light, timer and no time limit. No ads, no watermark and no data collected, with or without Pro.','Geri kalan her şey ücretsiz kalır: canlı çift fotoğraf ve video, tüm düzenler, yakınlaştırma, ışık, zamanlayıcı ve süre sınırı yok. Pro olsun ya da olmasın reklam yok, filigran yok, veri toplanmaz.','Todo lo demás sigue siendo gratis: foto y vídeo doble en directo, todos los diseños, zoom, luz, temporizador y sin límite de tiempo. Sin anuncios, sin marca de agua y sin recopilar datos, con o sin Pro.','Todo o resto continua gratuito: foto e vídeo duplo ao vivo, todos os layouts, zoom, lanterna, temporizador e sem limite de tempo. Sem anúncios, sem marca d\'água e sem coleta de dados, com ou sem Pro.','يبقى كل ما عدا ذلك مجانيًا: الصورة والفيديو المزدوج المباشر وكل التخطيطات والتكبير والضوء والمؤقت ودون حد زمني. لا إعلانات ولا علامة مائية ولا جمع للبيانات، مع Pro أو بدونه.')
-s('pro_free_saves','Free Pro saves left: %1$d of %2$d. Pro features can be tried in the preview as often as you like; saving a video that uses one counts.','Kalan ücretsiz Pro kayıt: %1$d / %2$d. Pro özellikler önizlemede istediğiniz kadar denenebilir; bir Pro özellik kullanan videoyu kaydetmek bir hak sayılır.','Guardados Pro gratuitos restantes: %1$d de %2$d. Puedes probar las funciones Pro en la vista previa tantas veces como quieras; guardar un vídeo que use una cuenta como uno.','Gravações Pro gratuitas restantes: %1$d de %2$d. Você pode testar os recursos Pro na visualização quantas vezes quiser; salvar um vídeo que usa um deles conta como uma.','عمليات حفظ Pro المجانية المتبقية: %1$d من %2$d. يمكنك تجربة ميزات Pro في المعاينة كما تشاء؛ حفظ فيديو يستخدم إحداها يُحتسب مرة.')
 s('pro_free_saves_left','Free Pro saves left: %1$d','Kalan ücretsiz Pro kayıt: %1$d','Guardados Pro gratuitos restantes: %1$d','Gravações Pro gratuitas restantes: %1$d','عمليات حفظ Pro المجانية المتبقية: %1$d')
 s('pro_buy','Unlock Pro, %1$s','Pro\'yu aç, %1$s','Desbloquear Pro, %1$s','Liberar o Pro, %1$s','فتح Pro، %1$s')
-s('pro_one_time','One-time purchase. No subscription.','Tek seferlik satın alma. Abonelik yok.','Compra única. Sin suscripción.','Compra única. Sem assinatura.','شراء لمرة واحدة. بلا اشتراك.')
 s('pro_restore','Restore purchase','Satın almayı geri yükle','Restaurar la compra','Restaurar a compra','استعادة الشراء')
 s('pro_price_loading','Getting the price from Google Play','Fiyat Google Play\'den alınıyor','Obteniendo el precio de Google Play','Buscando o preço no Google Play','جارٍ جلب السعر من Google Play')
 s('pro_price_unavailable','Google Play is not available right now','Google Play şu anda kullanılamıyor','Google Play no está disponible ahora','O Google Play não está disponível agora','Google Play غير متاح الآن')
@@ -139,7 +113,6 @@ s('pro_payment_note','Google Play handles the payment. Duovue never sees your pa
 s('pro_owned','Duovue Pro is unlocked. Thank you.','Duovue Pro açık. Teşekkürler.','Duovue Pro está desbloqueado. Gracias.','O Duovue Pro está liberado. Obrigado.','تم فتح Duovue Pro. شكرًا لك.')
 s('pro_pending','Your purchase is waiting for payment. Pro unlocks as soon as Google Play confirms it.','Satın alımınız ödeme bekliyor. Google Play onaylar onaylamaz Pro açılır.','Tu compra está pendiente de pago. Pro se desbloquea en cuanto Google Play la confirme.','Sua compra está aguardando pagamento. O Pro é liberado assim que o Google Play confirmar.','عملية الشراء بانتظار الدفع. يُفتح Pro فور تأكيد Google Play.')
 s('pro_all_included','All Pro features are included in this build.','Bu sürümde tüm Pro özellikleri dahildir.','Todas las funciones Pro están incluidas en esta versión.','Todos os recursos Pro estão incluídos nesta versão.','كل ميزات Pro مضمّنة في هذا الإصدار.')
-s('pro_phone_not_live','This phone cannot run both cameras at the same time. Most Pro features need live dual video and would not work here; each one below says whether it works on this phone.','Bu telefon iki kamerayı aynı anda çalıştıramıyor. Pro özelliklerin çoğu canlı çift video gerektirir ve burada çalışmaz; aşağıda her biri bu telefonda çalışıp çalışmadığını belirtir.','Este teléfono no puede usar las dos cámaras a la vez. La mayoría de las funciones Pro necesitan vídeo doble en directo y aquí no funcionarían; cada una indica abajo si funciona en este teléfono.','Este celular não consegue usar as duas câmeras ao mesmo tempo. A maioria dos recursos Pro precisa de vídeo duplo ao vivo e não funcionaria aqui; cada um indica abaixo se funciona neste celular.','لا يستطيع هذا الهاتف تشغيل الكاميرتين معًا. تحتاج معظم ميزات Pro إلى فيديو مزدوج مباشر ولن تعمل هنا؛ تذكر كل ميزة أدناه ما إذا كانت تعمل على هذا الهاتف.')
 s('pro_works_here','Works on this phone','Bu telefonda çalışır','Funciona en este teléfono','Funciona neste celular','يعمل على هذا الهاتف')
 s('pro_needs_live','Needs a phone with live dual camera','Canlı çift kamera destekleyen telefon gerekir','Necesita un teléfono con cámara doble en directo','Precisa de um celular com câmera dupla ao vivo','يحتاج هاتفًا يدعم الكاميرا المزدوجة المباشرة')
 s('pro_f_two_files','Separate camera files','Ayrı kamera dosyaları','Archivos separados por cámara','Arquivos separados por câmera','ملفات منفصلة لكل كاميرا')
@@ -160,7 +133,6 @@ s('pro_msg_error','Something went wrong with Google Play. Nothing was charged.',
 s('pro_blocked_title','Pro features are on','Pro özellikler açık','Hay funciones Pro activadas','Há recursos Pro ativados','ميزات Pro مفعّلة')
 s('pro_blocked_body','This recording would use: %1$s. Your free Pro saves are used up. You can record without these features, or look at Duovue Pro.','Bu kayıt şunları kullanacak: %1$s. Ücretsiz Pro kayıt haklarınız bitti. Bu özellikler olmadan kaydedebilir ya da Duovue Pro\'ya bakabilirsiniz.','Esta grabación usaría: %1$s. Ya usaste tus guardados Pro gratuitos. Puedes grabar sin estas funciones o ver Duovue Pro.','Esta gravação usaria: %1$s. Suas gravações Pro gratuitas acabaram. Você pode gravar sem esses recursos ou conhecer o Duovue Pro.','سيستخدم هذا التسجيل: %1$s. نفدت عمليات حفظ Pro المجانية. يمكنك التسجيل دون هذه الميزات أو الاطلاع على Duovue Pro.')
 s('pro_blocked_without','Record without them','Onlarsız kaydet','Grabar sin ellas','Gravar sem eles','التسجيل بدونها')
-s('set_pro_body','One-time purchase. Free Pro saves left: %1$d','Tek seferlik satın alma. Kalan ücretsiz Pro kayıt: %1$d','Compra única. Guardados Pro gratuitos restantes: %1$d','Compra única. Gravações Pro gratuitas restantes: %1$d','شراء لمرة واحدة. عمليات حفظ Pro المجانية المتبقية: %1$d')
 s('set_files','Video files','Video dosyaları','Archivos de vídeo','Arquivos de vídeo','ملفات الفيديو')
 s('set_files_body','Live dual video only. Separate files are named _back and _front and line up frame for frame.','Yalnızca canlı çift video. Ayrı dosyalar _back ve _front adını alır ve kare kare eşleşir.','Solo vídeo doble en directo. Los archivos separados se llaman _back y _front y coinciden fotograma a fotograma.','Só vídeo duplo ao vivo. Os arquivos separados se chamam _back e _front e coincidem quadro a quadro.','للفيديو المزدوج المباشر فقط. تُسمّى الملفات المنفصلة _back و_front وتتطابق إطارًا بإطار.')
 s('files_composite','Combined video only','Yalnızca birleşik video','Solo el vídeo combinado','Só o vídeo combinado','الفيديو المدمج فقط')
@@ -195,26 +167,14 @@ s('prompter_size','Text size','Yazı boyutu','Tamaño del texto','Tamanho do tex
 s('prompter_autostart','Start scrolling with the recording','Kayıtla birlikte kaydırmaya başla','Empezar a desplazar al grabar','Começar a rolar com a gravação','بدء التمرير مع التسجيل')
 s('prompter_mirror','Mirror the text','Metni aynala','Reflejar el texto','Espelhar o texto','عكس النص')
 s('prompter_mirror_body','For a teleprompter glass that reflects the screen.','Ekranı yansıtan teleprompter camı için.','Para un cristal de teleprompter que refleja la pantalla.','Para um vidro de teleprompter que reflete a tela.','لزجاج ملقّن يعكس الشاشة.')
-s('set_report','Send a phone report','Telefon raporu gönder','Enviar un informe del teléfono','Enviar um relatório do celular','إرسال تقرير عن الهاتف')
 s('set_report_subject','Duovue phone report','Duovue telefon raporu','Informe del teléfono para Duovue','Relatório do celular para o Duovue','تقرير هاتف Duovue')
 
 s('about_source','Source code (GPL-3.0)','Kaynak kodu (GPL-3.0)','Código fuente (GPL-3.0)','Código-fonte (GPL-3.0)','الشيفرة المصدرية (GPL-3.0)')
 s('support_title','Does my phone support it?','Telefonum destekliyor mu?','¿Mi teléfono es compatible?','Meu celular é compatível?','هل يدعمه هاتفي؟')
 s('support_checking','Checking this phone','Bu telefon kontrol ediliyor','Comprobando este teléfono','Verificando este celular','جارٍ فحص هذا الهاتف')
-s('support_yes','Yes: live dual photo and video','Evet: canlı çift fotoğraf ve video','Sí: foto y vídeo doble en directo','Sim: foto e vídeo duplo ao vivo','نعم: صورة وفيديو مزدوج مباشر')
-s('support_no','No live dual video on this phone','Bu telefonda canlı çift video yok','Este teléfono no tiene vídeo doble en directo','Este celular não tem vídeo duplo ao vivo','لا يوجد فيديو مزدوج مباشر في هذا الهاتف')
-s('support_why_yes','The phone maker lets apps run the front and the back camera at the same time, and the phone accepted the streams Duovue asks for.','Telefon üreticisi uygulamaların ön ve arka kamerayı aynı anda çalıştırmasına izin veriyor ve telefon Duovue\'nun istediği akışları kabul etti.','El fabricante permite que las apps usen la cámara frontal y la trasera a la vez, y el teléfono aceptó las señales que pide Duovue.','O fabricante permite que os apps usem a câmera frontal e a traseira ao mesmo tempo, e o celular aceitou os fluxos que o Duovue pede.','تسمح الشركة المصنعة للتطبيقات بتشغيل الكاميرا الأمامية والخلفية معًا، وقد قبل الهاتف التدفقات التي يطلبها Duovue.')
-s('support_why_old','Running both cameras at once needs Android 11 or newer. Dual photo in two shots works.','İki kamerayı aynı anda çalıştırmak Android 11 veya üstünü gerektirir. İki çekimli çift fotoğraf çalışır.','Usar las dos cámaras a la vez requiere Android 11 o superior. La foto doble en dos tomas funciona.','Usar as duas câmeras ao mesmo tempo exige Android 11 ou superior. A foto dupla em duas tomadas funciona.','يتطلب تشغيل الكاميرتين معًا Android 11 أو أحدث. الصورة المزدوجة بلقطتين تعمل.')
-s('support_why_cameras','The phone does not report both a front and a back camera.','Telefon hem ön hem arka kamera bildirmiyor.','El teléfono no indica una cámara frontal y una trasera.','O celular não informa uma câmera frontal e uma traseira.','لا يبلّغ الهاتف عن كاميرا أمامية وأخرى خلفية.')
-s('support_why_pair','The phone maker has not enabled front and back cameras at the same time for apps. This is a hardware and system choice; no app can change it. Dual photo in two shots works.','Telefon üreticisi uygulamalar için ön ve arka kamerayı aynı anda açmamış. Bu bir donanım ve sistem tercihidir; hiçbir uygulama değiştiremez. İki çekimli çift fotoğraf çalışır.','El fabricante no ha habilitado la cámara frontal y la trasera a la vez para las apps. Es una decisión de hardware y sistema; ninguna app puede cambiarla. La foto doble en dos tomas funciona.','O fabricante não liberou a câmera frontal e a traseira ao mesmo tempo para os apps. É uma escolha de hardware e sistema; nenhum app pode mudar isso. A foto dupla em duas tomadas funciona.','لم تفعّل الشركة المصنعة الكاميرا الأمامية والخلفية معًا للتطبيقات. هذا خيار في العتاد والنظام ولا يستطيع أي تطبيق تغييره. الصورة المزدوجة بلقطتين تعمل.')
-s('support_why_session','The phone lists the two cameras as a pair but rejected the streams Duovue needs. Dual photo in two shots works.','Telefon iki kamerayı çift olarak listeliyor ama Duovue\'nun ihtiyaç duyduğu akışları reddetti. İki çekimli çift fotoğraf çalışır.','El teléfono indica las dos cámaras como pareja, pero rechazó las señales que necesita Duovue. La foto doble en dos tomas funciona.','O celular lista as duas câmeras como par, mas recusou os fluxos de que o Duovue precisa. A foto dupla em duas tomadas funciona.','يذكر الهاتف الكاميرتين كزوج لكنه رفض التدفقات التي يحتاجها Duovue. الصورة المزدوجة بلقطتين تعمل.')
-s('support_why_open','The check passed, but the second camera did not start (it may be in use by another app). Close other camera apps and open Duovue again.','Kontrol geçti ama ikinci kamera başlamadı (başka bir uygulama kullanıyor olabilir). Diğer kamera uygulamalarını kapatıp Duovue\'yu yeniden açın.','La comprobación fue bien, pero la segunda cámara no arrancó (puede que otra app la esté usando). Cierra las demás apps de cámara y abre Duovue de nuevo.','A verificação passou, mas a segunda câmera não iniciou (outro app pode estar usando). Feche outros apps de câmera e abra o Duovue de novo.','نجح الفحص لكن الكاميرا الثانية لم تبدأ (ربما يستخدمها تطبيق آخر). أغلق تطبيقات الكاميرا الأخرى وافتح Duovue مجددًا.')
 s('support_phone','Phone','Telefon','Teléfono','Celular','الهاتف')
 s('support_android','Android','Android','Android','Android','Android')
 s('support_cameras','Cameras','Kameralar','Cámaras','Câmeras','الكاميرات')
-s('support_pairs','Camera pairs that can run together','Birlikte çalışabilen kamera çiftleri','Parejas de cámaras que funcionan juntas','Pares de câmeras que funcionam juntas','أزواج الكاميرات التي تعمل معًا')
-s('support_flag','Concurrent camera feature','Eşzamanlı kamera özelliği','Función de cámaras simultáneas','Recurso de câmeras simultâneas','ميزة الكاميرات المتزامنة')
-s('support_fullhd','1080p on both cameras','İki kamerada 1080p','1080p en las dos cámaras','1080p nas duas câmeras','1080p على الكاميرتين')
 s('support_encoders','Video encoders at once','Aynı anda video kodlayıcı','Codificadores de vídeo a la vez','Codificadores de vídeo ao mesmo tempo','مشفّرات الفيديو في الوقت نفسه')
 s('support_fact_yes','Yes','Evet','Sí','Sim','نعم')
 s('support_fact_no','No','Hayır','No','Não','لا')
@@ -230,8 +190,6 @@ s('pro_f_looks_body','1:1 and 4:5 frames, border and shadow styles, layout chang
 s('pro_f_transitions','Animated layout changes','Hareketli düzen geçişleri','Cambios de diseño animados','Trocas de layout animadas','تغييرات التخطيط المتحركة')
 s('pro_f_styles','Frame styles','Çerçeve stilleri','Estilos de marco','Estilos de moldura','أنماط الإطار')
 s('pro_f_shapes','1:1 and 4:5 frames','1:1 ve 4:5 kareler','Formatos 1:1 y 4:5','Formatos 1:1 e 4:5','إطارات 1:1 و4:5')
-s('covers_short','Covers','Örtüler','Coberturas','Coberturas','الأغطية')
-s('cd_covers','Privacy covers','Gizlilik örtüleri','Coberturas de privacidad','Coberturas de privacidade','أغطية الخصوصية')
 s('covers_hint','Tap to add a cover, drag to move, pinch to resize, hold to remove. Covers are in the photo and the video.','Örtü eklemek için dokunun, taşımak için sürükleyin, boyut için iki parmakla sıkıştırın, silmek için basılı tutun. Örtüler fotoğrafta ve videoda yer alır.','Toca para añadir, arrastra para mover, pellizca para cambiar el tamaño y mantén pulsado para quitar. Las coberturas están en la foto y el vídeo.','Toque para adicionar, arraste para mover, faça pinça para redimensionar e segure para remover. As coberturas ficam na foto e no vídeo.','المس لإضافة غطاء، واسحب للتحريك، واقرص لتغيير الحجم، واضغط مطولًا للإزالة. تظهر الأغطية في الصورة والفيديو.')
 s('cover_pixelate','Pixelate','Pikselleştir','Píxeles','Pixelizar','بكسلة')
 s('cover_blur','Blur','Bulanıklaştır','Desenfocar','Desfocar','تمويه')
@@ -241,8 +199,6 @@ s('covers_faces_note','Uses the phone\'s own face detection on the back camera. 
 s('covers_clear','Remove all','Tümünü kaldır','Quitar todas','Remover todas','إزالة الكل')
 s('covers_done','Done','Bitti','Listo','Pronto','تم')
 s('msg_max_covers','Up to 6 covers.','En fazla 6 örtü.','Hasta 6 coberturas.','Até 6 coberturas.','حتى 6 أغطية.')
-s('presets_short','Presets','Hazır','Ajustes','Predefinições','الإعدادات المحفوظة')
-s('cd_presets','Presets','Hazır ayarlar','Ajustes guardados','Predefinições','الإعدادات المحفوظة')
 s('presets_title','Presets','Hazır ayarlar','Ajustes guardados','Predefinições','الإعدادات المحفوظة')
 s('presets_save','Save the current layout','Geçerli düzeni kaydet','Guardar el diseño actual','Salvar o layout atual','حفظ التخطيط الحالي')
 s('presets_name','Name','Ad','Nombre','Nome','الاسم')
@@ -272,8 +228,8 @@ s('set_animate','Slide between layouts','Düzenler arasında kaydır','Deslizar 
 s('set_animate_body','Layout changes slide over 0.3 s instead of cutting, also in the video.','Düzen değişiklikleri kesme yerine 0,3 sn\'de kayar, videoda da.','Los cambios de diseño se deslizan en 0,3 s en lugar de cortar, también en el vídeo.','As trocas de layout deslizam em 0,3 s em vez de cortar, também no vídeo.','تنزلق تغييرات التخطيط خلال 0.3 ثانية بدل القطع، وفي الفيديو أيضًا.')
 # Studio and Reaction (feature/studio-reaction) keep their strings in their own file.
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'strings_studio.py'), encoding='utf-8').read())
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'strings_v3.py'), encoding='utf-8').read())
 
-s('cd_switch_camera','Switch camera','Kamerayı değiştir','Cambiar de cámara','Trocar de câmera','تبديل الكاميرا')
 # plurals: key -> {lang: {quantity: text}}
 P = {}
 def p(key, en, tr, es, pt, ar): P[key] = dict(zip(L,[en,tr,es,pt,ar]))
@@ -285,19 +241,33 @@ def esc(t):
     if t.startswith('@') or t.startswith('?'): t = '\\' + t
     return t
 
-for lang in L:
-    d = os.path.join(OUT, 'values' if lang=='en' else 'values-'+lang)
+# The five languages added in 3.0 (Myanmar, Thai, Vietnamese, Filipino, Indonesian) live in tools/lang/<tag>.py, one
+# dictionary T = {key: text} each. A key that is missing there is written in English, and counted below.
+import re as _re
+EXTRA = [('my', 'my'), ('th', 'th'), ('vi', 'vi'), ('fil', 'fil'), ('id', 'in')]   # (tag, Android resource folder: Indonesian is "in")
+_here = os.path.dirname(os.path.abspath(__file__))
+_ph = lambda t: sorted(_re.findall(r'%\d\$[sd]', t))
+EXTRA_TEXT = {}
+for tag, _folder in EXTRA:
+    f = os.path.join(_here, 'lang', tag + '.py')
+    g = {}
+    if os.path.exists(f): exec(open(f, encoding='utf-8').read(), g)
+    T = g.get('T', {})
+    bad = [k for k, v in T.items() if k in S and _ph(v) != _ph(S[k]['en'])]
+    unknown = [k for k in T if k not in S]
+    if bad: sys.exit('placeholders differ in %s: %s' % (tag, bad))
+    missing = [k for k in S if k not in T]
+    print(tag, len(T), 'texts,', len(missing), 'in English', ('unknown keys: %s' % unknown) if unknown else '')
+    EXTRA_TEXT[tag] = T
+
+for lang in L + [t for t, _ in EXTRA]:
+    folder = dict(EXTRA).get(lang, lang)
+    d = os.path.join(OUT, 'values' if lang=='en' else 'values-'+folder)
     os.makedirs(d, exist_ok=True)
     lines = ['<?xml version="1.0" encoding="utf-8"?>', '<!-- Generated by tools/genstrings.py: edit there, regenerate. -->', '<resources>']
     for k,v in S.items():
-        lines.append('    <string name="%s">%s</string>' % (k, esc(v[lang])))
-    for k,v in P.items():
-        lines.append('    <plurals name="%s">' % k)
-        qs = dict(v[lang])
-        if lang == 'tr' and 'one' not in qs: qs = {'one': qs['other'], **qs}   # CLDR Turkish has one and other; lint wants both
-        for q,t in qs.items():
-            lines.append('        <item quantity="%s">%s</item>' % (q, esc(t)))
-        lines.append('    </plurals>')
+        text = v[lang] if lang in v else EXTRA_TEXT[lang].get(k, v['en'])
+        lines.append('    <string name="%s">%s</string>' % (k, esc(text)))
     lines.append('</resources>')
     open(os.path.join(d,'strings.xml'),'w',encoding='utf-8').write('\n'.join(lines)+'\n')
-print(len(S), 'strings', len(P), 'plurals')
+print(len(S), 'strings')

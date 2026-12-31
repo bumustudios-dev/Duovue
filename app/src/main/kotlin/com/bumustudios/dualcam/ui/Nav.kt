@@ -7,7 +7,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 
-/** CAMERA is the start screen and has no bottom bar. GALLERY, TOOLS and SETTINGS are tabs; ABOUT and PRO are detail screens without the bar. */
+/** CAMERA is the start screen. Every other screen is reached from it and goes back to it; there is no bottom bar (3.0). TOOLS ("More apps") sits behind About. */
 object Routes {
     const val CAMERA = "camera"
     const val GALLERY = "gallery"
@@ -34,6 +34,7 @@ fun AppNavHost(
     val navigate: (String) -> Unit = remember(navController) {
         { route ->
             if (route == Routes.CAMERA) navController.popBackStack(Routes.CAMERA, false)
+            else if (route == Routes.ABOUT && navController.currentDestination?.route == Routes.TOOLS) navController.popBackStack()
             else if (navController.currentDestination?.route != route) navController.navigate(route) { launchSingleTop = true }
         }
     }

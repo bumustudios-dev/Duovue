@@ -21,46 +21,20 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import com.bumustudios.dualcam.R
-import com.bumustudios.dualcam.ui.theme.AppTypography
-import com.bumustudios.dualcam.ui.theme.DarkOnPrimary
-import com.bumustudios.dualcam.ui.theme.DarkOnPrimaryContainer
-import com.bumustudios.dualcam.ui.theme.DarkPrimary
-import com.bumustudios.dualcam.ui.theme.DarkPrimaryContainer
 
-/** Studio and Reaction are dark in both system themes, like the camera: the picture is what matters. */
+/** Studio and Reaction use the app's one theme (3.0: the whole app is dark). */
 @Composable
-fun EditorTheme(content: @Composable () -> Unit) {
-    val view = LocalView.current
-    if (!view.isInEditMode) {
-        SideEffect {
-            view.context.hostActivity()?.window?.let { w ->
-                WindowCompat.getInsetsController(w, view).apply { isAppearanceLightStatusBars = false; isAppearanceLightNavigationBars = false }
-            }
-        }
-    }
-    MaterialTheme(
-        colorScheme = darkColorScheme(
-            primary = DarkPrimary, onPrimary = DarkOnPrimary,
-            primaryContainer = DarkPrimaryContainer, onPrimaryContainer = DarkOnPrimaryContainer,
-            background = EditorBg, onBackground = Color.White,
-            surface = EditorBg, onSurface = Color.White,
-            surfaceVariant = EditorPanel, onSurfaceVariant = Color(0xFFC4C7D4),
-            surfaceContainer = EditorPanel, surfaceContainerHigh = Color(0xFF22252E), surfaceContainerHighest = Color(0xFF2A2D37),
-            outline = Color(0xFF5C6070), outlineVariant = Color(0xFF3A3D48),
-        ),
-        typography = AppTypography,
-        content = content,
-    )
-}
+fun EditorTheme(content: @Composable () -> Unit) = com.bumustudios.dualcam.ui.theme.DualCamTheme(content)
 
-val EditorBg = Color(0xFF0B0C10)
-val EditorPanel = Color(0xFF17191F)
+val EditorBg = com.bumustudios.dualcam.ui.theme.DuoBg
+val EditorPanel = com.bumustudios.dualcam.ui.theme.DuoSurface
 
 /** The small "Pro" mark on a locked control. */
 @Composable
-fun ProTag(modifier: Modifier = Modifier) {
-    Box(modifier.background(Color(0xFFFFC94D), RoundedCornerShape(6.dp)).padding(horizontal = 5.dp, vertical = 1.dp)) {
-        Text(stringResource(R.string.studio_pro_tag), color = Color(0xFF2B2100), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+fun ProTag(modifier: Modifier = Modifier, onLime: Boolean = false) {
+    val lime = com.bumustudios.dualcam.ui.theme.DuoLime; val ink = com.bumustudios.dualcam.ui.theme.DuoInk
+    Box(modifier.background(if (onLime) ink else lime, RoundedCornerShape(6.dp)).padding(horizontal = 5.dp, vertical = 1.dp)) {
+        Text(stringResource(R.string.studio_pro_tag), color = if (onLime) lime else ink, fontSize = 10.sp, fontWeight = FontWeight.Bold)
     }
 }
 

@@ -37,89 +37,48 @@ val OutfitFamily = FontFamily(
     outfit(700),
 )
 
-/*
- * The ramp is transcribed from the design rather than from the Material defaults, so the sizes
- * look arbitrary next to a stock theme — they are not. Each role below is pinned to a specific
- * element in the home screen mock, noted in the comment, and every other screen reuses those
- * roles instead of inventing new sizes.
- *
- * Negative tracking on the large weights is part of Outfit's intended setting; without it the
- * headings read looser than the design.
+/**
+ * Languages whose letters Outfit does not have (checked against the font's character set: no Arabic, no Thai, no Myanmar,
+ * no Devanagari, and of Vietnamese only a few letters). They use the phone's own font for the whole UI. Mixing Outfit with
+ * a fallback inside one word looks broken, so it is all or nothing per language.
  */
-val AppTypography = Typography(
-    // Not used by the layout, kept proportional so a future large heading has somewhere to go.
-    displayLarge = TextStyle(
-        fontFamily = OutfitFamily, fontWeight = FontWeight.W700,
-        fontSize = 44.sp, lineHeight = 52.sp, letterSpacing = (-1).sp,
-    ),
-    displayMedium = TextStyle(
-        fontFamily = OutfitFamily, fontWeight = FontWeight.W700,
-        fontSize = 36.sp, lineHeight = 44.sp, letterSpacing = (-0.7).sp,
-    ),
-    displaySmall = TextStyle(
-        fontFamily = OutfitFamily, fontWeight = FontWeight.W700,
-        fontSize = 32.sp, lineHeight = 40.sp, letterSpacing = (-0.6).sp,
-    ),
+private val SystemFontLanguages = setOf("ar", "vi", "th", "my", "hi")
+/** Scripts with marks stacked above and below the line need taller lines. */
+private val TallLanguages = setOf("th", "my", "hi")
 
-    // "What do you want to do?"
-    headlineLarge = TextStyle(
-        fontFamily = OutfitFamily, fontWeight = FontWeight.W700,
-        fontSize = 28.sp, lineHeight = 34.sp, letterSpacing = (-0.5).sp,
-    ),
-    headlineMedium = TextStyle(
-        fontFamily = OutfitFamily, fontWeight = FontWeight.W700,
-        fontSize = 24.sp, lineHeight = 30.sp, letterSpacing = (-0.4).sp,
-    ),
-    headlineSmall = TextStyle(
-        fontFamily = OutfitFamily, fontWeight = FontWeight.W700,
-        fontSize = 21.sp, lineHeight = 27.sp, letterSpacing = (-0.3).sp,
-    ),
+/** True when [language] is set in Outfit: only then capitals and letter spacing are used as a style. */
+fun usesOutfit(language: String): Boolean = language !in SystemFontLanguages
 
-    // Conversion card title.
-    titleLarge = TextStyle(
-        fontFamily = OutfitFamily, fontWeight = FontWeight.W700,
-        fontSize = 18.sp, lineHeight = 24.sp, letterSpacing = (-0.3).sp,
-    ),
-    // Section header ("Previous jobs") and the app name in the header.
-    titleMedium = TextStyle(
-        fontFamily = OutfitFamily, fontWeight = FontWeight.W700,
-        fontSize = 17.sp, lineHeight = 22.sp, letterSpacing = (-0.3).sp,
-    ),
-    // Row titles — a file name in a list.
-    titleSmall = TextStyle(
-        fontFamily = OutfitFamily, fontWeight = FontWeight.W600,
-        fontSize = 14.sp, lineHeight = 19.sp, letterSpacing = (-0.1).sp,
-    ),
+/**
+ * The type ramp. Titles 600, labels 500 to 600, body 400. Sizes: 31 (first screen), 28, 24, 22 (screen title), 19 (sheet
+ * title), 17, 15.5 (row), 14 to 15 (body), 12.5 (second line), 11 (the smallest: tool labels).
+ */
+fun typographyFor(language: String): Typography {
+    val family = if (usesOutfit(language)) OutfitFamily else FontFamily.Default
+    val tall = if (language in TallLanguages) 1.18f else 1f
+    val tight = usesOutfit(language)
+    fun style(size: Float, line: Float, weight: Int, spacing: Float = 0f) = TextStyle(
+        fontFamily = family, fontWeight = FontWeight(weight), fontSize = size.sp, lineHeight = (line * tall).sp,
+        letterSpacing = (if (tight) spacing else 0f).sp,
+    )
+    return Typography(
+        displayLarge = style(44f, 52f, 600, -1f),
+        displayMedium = style(36f, 44f, 600, -0.7f),
+        displaySmall = style(31f, 37f, 600, -0.4f),
+        headlineLarge = style(28f, 34f, 600, -0.3f),
+        headlineMedium = style(24f, 30f, 600, -0.2f),
+        headlineSmall = style(22f, 28f, 600, -0.2f),
+        titleLarge = style(19f, 25f, 600, -0.1f),
+        titleMedium = style(17f, 23f, 600),
+        titleSmall = style(15.5f, 21f, 500),
+        bodyLarge = style(15f, 22f, 400),
+        bodyMedium = style(14f, 20f, 400),
+        bodySmall = style(12.5f, 17f, 400),
+        labelLarge = style(15f, 20f, 600),
+        labelMedium = style(12.5f, 17f, 500),
+        labelSmall = style(11f, 14f, 500),
+    )
+}
 
-    // "Convert your files quickly and easily."
-    bodyLarge = TextStyle(
-        fontFamily = OutfitFamily, fontWeight = FontWeight.W400,
-        fontSize = 15.sp, lineHeight = 22.sp,
-    ),
-    // Card subtitle.
-    bodyMedium = TextStyle(
-        fontFamily = OutfitFamily, fontWeight = FontWeight.W400,
-        fontSize = 13.sp, lineHeight = 18.sp,
-    ),
-    // Timestamps, sizes, secondary metadata.
-    bodySmall = TextStyle(
-        fontFamily = OutfitFamily, fontWeight = FontWeight.W400,
-        fontSize = 12.sp, lineHeight = 16.sp,
-    ),
-
-    // Buttons.
-    labelLarge = TextStyle(
-        fontFamily = OutfitFamily, fontWeight = FontWeight.W600,
-        fontSize = 15.sp, lineHeight = 20.sp, letterSpacing = 0.1.sp,
-    ),
-    // "See all", inline text actions, the type chip on a job row.
-    labelMedium = TextStyle(
-        fontFamily = OutfitFamily, fontWeight = FontWeight.W600,
-        fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = 0.1.sp,
-    ),
-    // Bottom navigation labels, the app's strapline.
-    labelSmall = TextStyle(
-        fontFamily = OutfitFamily, fontWeight = FontWeight.W500,
-        fontSize = 11.sp, lineHeight = 14.sp, letterSpacing = 0.2.sp,
-    ),
-)
+/** The ramp in Outfit, for the few places outside a composition's theme. */
+val AppTypography = typographyFor("en")

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The two lenses, for the status bar (the reminder notice): a big ring and a small one at its lower right. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd" android:pathData="M9.5,2A7.5,7.5 0,1 0,9.5 17A7.5,7.5 0,1 0,9.5 2ZM9.5,5A4.5,4.5 0,1 1,9.5 14A4.5,4.5 0,1 1,9.5 5Z" />
+    <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd" android:pathData="M17,12A5,5 0,1 0,17 22A5,5 0,1 0,17 12ZM17,14.5A2.5,2.5 0,1 1,17 19.5A2.5,2.5 0,1 1,17 14.5Z" />
+</vector>

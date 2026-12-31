@@ -18,6 +18,12 @@
     <!-- Normal (install-time) permission: lets Pro audio route a Bluetooth headset microphone. -->
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
 
+    <!-- Only for the daily reminder, which is off until the person turns it on (days/Reminder.kt): the notice needs this
+         permission from Android 13, and it is asked at that moment, never before. RECEIVE_BOOT_COMPLETED sets the alarm
+         again after a restart; its receiver is disabled in the package manager until the reminder is on. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
@@ -56,6 +62,17 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- The home screen widget: a picture of this day a year or a month ago, and "Today". Reads only the app's own files. -->
+        <receiver android:name=".days.DayWidget" android:exported="false" android:label="@string/widget_name">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_day_info" />
+        </receiver>
+        <!-- The daily reminder (off by default). The start-up receiver is disabled until the person turns the reminder on. -->
+        <receiver android:name=".days.ReminderReceiver" android:exported="false" />
+        <receiver android:name=".days.BootReceiver" android:exported="false" android:enabled="false">
+            <intent-filter><action android:name="android.intent.action.BOOT_COMPLETED" /></intent-filter>
+        </receiver>
 
         <!-- Studio (re-layout and trim after shooting) and Reaction mode: their own activities, see docs/COORD.md. -->
         <activity

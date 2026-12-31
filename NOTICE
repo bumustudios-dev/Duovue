@@ -12,6 +12,8 @@ of it that you do not publish. If you publish a modified version, give it a diff
 
 Third-party components
 - Outfit font (app/src/main/res/font/outfit.ttf): SIL Open Font License 1.1, see app/src/main/assets/licenses/OFL-1.1.txt
+- Sample picture on the first screen (app/src/main/res/drawable-nodpi/first_run.webp): two photographs from Wikimedia
+  Commons, both CC0 1.0: "The Wind off the mountain (Unsplash)" and "Brewer Street photographer (Unsplash HiO3MRgXJt4)"
 - AndroidX, Jetpack Compose, CameraX, Kotlin standard library and coroutines: Apache License 2.0,
   see app/src/main/assets/licenses/Apache-2.0.txt
 - Play flavor only: Google Play Billing Library and Play In-App Review, under the Android Software Development Kit

@@ -36,10 +36,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.bumustudios.dualcam.ui.FileNameText
-import com.bumustudios.dualcam.ui.theme.BrandIndigo
-import com.bumustudios.dualcam.ui.theme.BrandIndigoPressed
-import com.bumustudios.dualcam.ui.theme.BrandViolet
-import com.bumustudios.dualcam.ui.theme.BrandVioletPressed
+import com.bumustudios.dualcam.ui.theme.DuoLime
 
 /*
  * The design's spacing ladder, in one place so every screen keeps the same rhythm.
@@ -56,8 +53,8 @@ val RowRadius = 12.dp
 val AdKeepOut = 48.dp
 
 /** The indigo-to-violet fill that carries the app's identity. */
-val BrandGradient = Brush.linearGradient(listOf(BrandIndigo, BrandViolet))
-private val BrandGradientPressed = Brush.linearGradient(listOf(BrandIndigoPressed, BrandVioletPressed))
+val BrandGradient = Brush.linearGradient(listOf(DuoLime, DuoLime))
+private val BrandGradientPressed = Brush.linearGradient(listOf(Color(0xFFA2D932), Color(0xFFA2D932)))
 
 /**
  * The small gradient square in the header. Purely decorative — the app name sits beside it

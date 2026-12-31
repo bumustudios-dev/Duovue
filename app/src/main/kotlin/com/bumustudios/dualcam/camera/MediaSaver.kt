@@ -55,6 +55,11 @@ object MediaSaver {
         }
     }
 
+    /** Writes [bitmap] over a photo this app saved before (the result screen's "Change the look"). The name and the date stay. */
+    fun overwritePhoto(context: Context, uri: Uri, bitmap: Bitmap, quality: Int = 95): Boolean = runCatching {
+        context.contentResolver.openOutputStream(uri, "wt")?.use { bitmap.compress(Bitmap.CompressFormat.JPEG, quality, it) } ?: false
+    }.getOrDefault(false)
+
     /** A new video file in Movies/Duovue. [suffix] tells the files of a two-file recording apart ("_back", "_front"). */
     fun openVideo(context: Context, now: Long = System.currentTimeMillis(), suffix: String = ""): VideoOutput? {
         val cr = context.contentResolver
@@ -121,14 +126,16 @@ object MediaSaver {
             runCatching {
                 context.contentResolver.query(collection, proj, sel, args, "${MediaStore.MediaColumns.DATE_ADDED} DESC")?.use { c ->
                     while (c.moveToNext()) {
-                        out += GalleryItem(ContentUris.withAppendedId(collection, c.getLong(0)), video, c.getString(1) ?: "", c.getLong(2) * 1000, if (video) c.getLong(3) else 0L)
+                        val name = c.getString(1) ?: ""
+                        out += GalleryItem(ContentUris.withAppendedId(collection, c.getLong(0)), video, name, Naming.timeOf(name) ?: (c.getLong(2) * 1000), if (video) c.getLong(3) else 0L)
                     }
                 }
             }
         }
         query(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, false)
         query(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, true)
-        return out.sortedByDescending { it.dateMillis }
+        // newest first; two made in the same second: the one added later first
+        return out.sortedWith(compareByDescending<GalleryItem> { it.dateMillis }.thenByDescending { it.uri.lastPathSegment?.toLongOrNull() ?: 0L })
     }
 
     fun delete(context: Context, item: GalleryItem): Boolean =

@@ -1,8 +1,8 @@
-# Verifying Duovue 2.0.0
+# Verifying Duovue 3.0.0
 
 Every claim below can be checked by anyone with the source, an Android SDK and a phone or emulator. "Release build" means
-`assemblePlayRelease` (Google Play) and `assembleFdroidRelease` (F-Droid and GitHub). Checked on 2026-12-14 at the commit
-tagged `v2.0.0`.
+`assemblePlayRelease` (Google Play) and `assembleFdroidRelease` (GitHub). The permission lists were read again for 3.0.0 on
+2026-12-31; the library versions have not changed since 2.0.0. Where a check was made on an earlier version, its section says so.
 
 | # | Criterion | Result | How to check |
 |---|---|---|---|
@@ -237,6 +237,8 @@ with `tools:node="remove"`; media3 treats a missing permission as "unknown netwo
 ```
 package: com.bumustudios.dualcam
 uses-permission: name='android.permission.MODIFY_AUDIO_SETTINGS'
+uses-permission: name='android.permission.POST_NOTIFICATIONS'
+uses-permission: name='android.permission.RECEIVE_BOOT_COMPLETED'
 uses-permission: name='android.permission.CAMERA'
 uses-permission: name='android.permission.RECORD_AUDIO'
 uses-permission: name='android.permission.WRITE_EXTERNAL_STORAGE' maxSdkVersion='28'
@@ -250,6 +252,8 @@ uses-permission: name='com.bumustudios.dualcam.DYNAMIC_RECEIVER_NOT_EXPORTED_PER
 ```
 package: com.bumustudios.dualcam
 uses-permission: name='android.permission.MODIFY_AUDIO_SETTINGS'
+uses-permission: name='android.permission.POST_NOTIFICATIONS'
+uses-permission: name='android.permission.RECEIVE_BOOT_COMPLETED'
 uses-permission: name='android.permission.CAMERA'
 uses-permission: name='android.permission.RECORD_AUDIO'
 uses-permission: name='android.permission.WRITE_EXTERNAL_STORAGE' maxSdkVersion='28'
@@ -260,6 +264,9 @@ uses-permission: name='com.bumustudios.dualcam.DYNAMIC_RECEIVER_NOT_EXPORTED_PER
 - `CAMERA`, `RECORD_AUDIO`: runtime permissions the user grants; the microphone is optional (video without sound).
 - `WRITE_EXTERNAL_STORAGE` up to Android 9 only, to save into the gallery.
 - `MODIFY_AUDIO_SETTINGS`: a normal permission that lets Pro audio route a Bluetooth headset microphone.
+- `POST_NOTIFICATIONS`: only for the daily reminder, a local notice; asked when the person turns the reminder on, never before.
+- `RECEIVE_BOOT_COMPLETED`: sets the reminder's alarm again after a restart. `BootReceiver` is `android:enabled="false"` in the
+  manifest and is switched on only together with the reminder.
 - `com.android.vending.BILLING` (play only): lets the Play Store app handle the purchase.
 - `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`: a signature-level permission AndroidX Core declares for the app's own
   non-exported broadcast receivers. It grants nothing to other apps and has nothing to do with the network.
@@ -294,10 +301,10 @@ includeInBundle = false }}`); BuildConfig holds only constants; there are no `-P
 - A fresh clone in a different directory, built by `tools/verify-apk.sh`, matched the APK built in the working tree:
   `tools/verify-apk.sh <commit> app-fdroid-release-unsigned.apk fdroid <repo>` printed `MATCH`.
 
-**Check a GitHub or F-Droid APK:**
+**Check a GitHub APK:**
 
 ```
-tools/verify-apk.sh v2.0.0 Duovue-2.0.0-fdroid.apk fdroid
+tools/verify-apk.sh v3.0.0 Duovue-3.0.0-fdroid.apk fdroid
 ```
 
 It clones the public repository at the tag, builds `assembleFdroidRelease`, and compares the two APKs with `apksigcopier
@@ -307,7 +314,7 @@ compare` when installed, otherwise by unpacking both and diffing everything exce
 **Check the Google Play build on your phone.** Google Play re-signs apps with Play App Signing and delivers split APKs that
 it generates from the uploaded bundle, so the signature always differs and Play adds a few entries of its own:
 1. `adb shell pm path com.bumustudios.dualcam` lists `base.apk` and the splits; `adb pull` each of them.
-2. Build the same tag: `./gradlew :app:bundlePlayRelease -PskipReleaseChecks` (or use `tools/verify-apk.sh v2.0.0 base.apk play`).
+2. Build the same tag: `./gradlew :app:bundlePlayRelease -PskipReleaseChecks` (or use `tools/verify-apk.sh v3.0.0 base.apk play`).
 3. Turn the bundle into splits for your phone with bundletool: `bundletool build-apks --bundle app-play-release.aab --output
    duovue.apks --connected-device` and unzip `duovue.apks`.
 4. Compare `base.apk` with `splits/base-master.apk` (and each config split) with `apksigcopier compare`, or unpack and `diff -r`

@@ -21,8 +21,8 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /** Tiny settings store: language tag, capture defaults, review bookkeeping. SharedPreferences, read synchronously. */
-class Prefs private constructor(context: Context) {
-    private val sp: SharedPreferences = context.applicationContext.getSharedPreferences("dualcam", Context.MODE_PRIVATE)
+class Prefs internal constructor(private val sp: SharedPreferences) {
+    private constructor(context: Context) : this(context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE))
 
     private val _language = MutableStateFlow(sp.getString(KEY_LANG, null))
     val language: StateFlow<String?> = _language.asStateFlow()
@@ -133,6 +133,60 @@ class Prefs private constructor(context: Context) {
     val presets: StateFlow<List<Preset>> = _presets.asStateFlow()
     fun setPresets(list: List<Preset>) { val l = list.take(MAX_PRESETS); sp.edit().putString("presets", Preset.listToJson(l)).apply(); _presets.value = l }
 
+    // ---- new in 3.0 (new keys only; every key above keeps its 2.0.2 name and type)
+
+    /** The result screen has opened by itself once, after the first save. After that a tap on the thumbnail opens it. */
+    var firstResultShown: Boolean
+        get() = sp.getBoolean("first_result_shown", false)
+        set(v) { sp.edit().putBoolean("first_result_shown", v).apply() }
+
+    /** The microphone was asked for once (at the first switch to video). The system dialog is not raised by itself again. */
+    var micAsked: Boolean
+        get() = sp.getBoolean("mic_asked", false)
+        set(v) { sp.edit().putBoolean("mic_asked", v).apply() }
+
+    /** A two-take video was made once: the sentence that explains it is not shown again. */
+    var twoTakeDone: Boolean
+        get() = sp.getBoolean("two_take_done", false)
+        set(v) { sp.edit().putBoolean("two_take_done", v).apply() }
+
+    /** The daily reminder: off until the person turns it on. */
+    private val _reminderOn = MutableStateFlow(sp.getBoolean("reminder_on", false))
+    val reminderOn: StateFlow<Boolean> = _reminderOn.asStateFlow()
+    fun setReminderOn(v: Boolean) { sp.edit().putBoolean("reminder_on", v).apply(); _reminderOn.value = v }
+
+    /** The reminder's time as minutes after midnight. */
+    private val _reminderMinutes = MutableStateFlow(sp.getInt("reminder_minutes", ReminderMath.DEFAULT_MINUTES))
+    val reminderMinutes: StateFlow<Int> = _reminderMinutes.asStateFlow()
+    fun setReminderMinutes(v: Int) { sp.edit().putInt("reminder_minutes", v).apply(); _reminderMinutes.value = v }
+
+    /** The day (year * 10000 + month * 100 + day) of the last reminder notice: never two on one day. */
+    var lastNoticeDay: Int
+        get() = sp.getInt("reminder_last_day", 0)
+        set(v) { sp.edit().putInt("reminder_last_day", v).apply() }
+
+    /** The one offer of "Try both cameras" on the camera screen was answered (Try or Not now). It is never shown again. */
+    var trialOfferDone: Boolean
+        get() = sp.getBoolean("trial_offer_done", false)
+        set(v) { sp.edit().putBoolean("trial_offer_done", v).apply() }
+
+    /** "Try both cameras" was pressed on the This phone screen: the camera screen runs the trial when it opens next. */
+    var trialRequested: Boolean
+        get() = sp.getBoolean("trial_requested", false)
+        set(v) { sp.edit().putBoolean("trial_requested", v).commit() }
+
+    /**
+     * The stored result of "Try both cameras". Written with commit(): the RUNNING mark must be on disk before the cameras
+     * are opened, so a process that dies in the trial finds it at the next start.
+     */
+    var trial: com.bumustudios.dualcam.camera.TrialRecord
+        get() = com.bumustudios.dualcam.camera.TrialRecord(
+            state = com.bumustudios.dualcam.camera.TrialState.entries.firstOrNull { it.name == sp.getString("trial_state", null) } ?: com.bumustudios.dualcam.camera.TrialState.NONE,
+            fingerprint = sp.getString("trial_fp", "") ?: "",
+            useFailures = sp.getInt("trial_use_failures", 0),
+        )
+        set(v) { sp.edit().putString("trial_state", v.state.name).putString("trial_fp", v.fingerprint).putInt("trial_use_failures", v.useFailures).commit() }
+
     /** Successful saves in the app's life. */
     var successCount: Int
         get() = sp.getInt(KEY_SUCCESS, 0)
@@ -145,6 +199,7 @@ class Prefs private constructor(context: Context) {
 
     companion object {
         const val MAX_PRESETS = 5
+        const val FILE = "dualcam"
         private const val KEY_LANG = "language"
         private const val KEY_HD = "hd"
         private const val KEY_MIRROR = "mirror_saved"
@@ -168,7 +223,12 @@ enum class AppLanguage(val tag: String?, val nativeName: String) {
     TR("tr", "Türkçe"),
     ES("es", "Español"),
     PT("pt", "Português"),
-    AR("ar", "العربية");
+    AR("ar", "العربية"),
+    MY("my", "မြန်မာ"),
+    TH("th", "ไทย"),
+    VI("vi", "Tiếng Việt"),
+    FIL("fil", "Filipino"),
+    ID("id", "Bahasa Indonesia");
 
     companion object { fun of(tag: String?) = entries.firstOrNull { it.tag == tag } ?: SYSTEM }
 }

@@ -31,14 +31,14 @@ android {
         applicationId = "com.bumustudios.dualcam"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 7
-        versionName = "2.0.2"
+        versionCode = 8
+        versionName = "3.0.0"
 
         vectorDrawables.useSupportLibrary = true
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         // Only translated languages. Keep identical to res/xml/locales_config.xml.
-        resourceConfigurations += listOf("en", "tr", "es", "pt", "ar")
+        resourceConfigurations += listOf("en", "tr", "es", "pt", "ar", "my", "th", "vi", "fil", "in")
     }
 
     // play: Google Play build with Play Billing (Duovue Pro) and Play In-App Review.

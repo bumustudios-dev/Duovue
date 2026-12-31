@@ -1,0 +1,8 @@
+Duovue 3.0
+• Tela de câmera nova e mais simples: sua foto com um toque.
+• Em celulares que não usam as duas câmeras ao mesmo tempo: um toque registra a cena e depois você. Dá para testar as duas câmeras na página Este telefone.
+• Vídeo em duas tomadas, Juntar 2 fotos e uma tela de resultado onde ainda dá para mudar o visual.
+• Galeria por dias, com um filme curto do seu mês feito no celular.
+• Lembrete diário opcional (desligado até você ligar) e widget.
+• Mais cinco idiomas.
+• Ícone novo.

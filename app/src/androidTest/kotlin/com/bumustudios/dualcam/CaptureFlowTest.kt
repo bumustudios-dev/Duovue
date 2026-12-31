@@ -45,6 +45,8 @@ class CaptureFlowTest {
     /** Other suites change capture options; these flows need the defaults (one combined file, nothing Pro). */
     @org.junit.Before fun freeDefaults() {
         Prefs.get(ctx).updateCapture { com.bumustudios.dualcam.data.CaptureSettings() }
+        TestHooks.prepare(ctx)
+        Prefs.get(ctx).layoutMode = "PIP"
     }
 
     private fun launch(simulate: Boolean) {
@@ -52,34 +54,70 @@ class CaptureFlowTest {
         scenario = ActivityScenario.launch(MainActivity::class.java)
     }
 
-    @Test fun unsupportedPhoneGetsTheHonestFallbackAndASequentialPhoto() {
-        assumeTrue("needs a phone without concurrent cameras", ConcurrentSupport.probe(ctx) is DualSupport.Unsupported)
+    /**
+     * A phone without live dual, first open: no banner about what the phone cannot do, one tap takes the scene and then the
+     * front picture, the file is in Pictures/Duovue, and the result opens by itself this once with Share and the sentence
+     * about the files staying on the phone. The second picture does not open it again.
+     */
+    @Test fun aPhoneWithoutLiveDualTakesATwoShotPhotoAndShowsTheResultOnce() {
+        assumeTrue("needs a phone without live dual", ConcurrentSupport.probe(ctx) is DualSupport.Unsupported)
+        Prefs.get(ctx).firstResultShown = false
+        Prefs.get(ctx).trial = com.bumustudios.dualcam.camera.TrialRecord()
         val before = MediaSaver.list(ctx).size
+        val namesBefore = MediaSaver.list(ctx).map { it.name }.toSet()
         launch(simulate = false)
-        compose.waitUntil(20_000) { compose.onAllNodes(hasText("Two cameras at once: not on this phone")).fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithText("Live dual video is not supported", substring = true).assertExists()
+        compose.waitUntil(20_000) { compose.onAllNodes(hasText("Two shots")).fetchSemanticsNodes().isNotEmpty() }
+        assertTrue(compose.onAllNodes(hasText("not on this phone", substring = true)).fetchSemanticsNodes().isEmpty())
+        compose.onNodeWithText("One tap: first the scene, then you.").assertExists()
+        compose.onNodeWithText("You, next", useUnmergedTree = true).assertExists()
         compose.waitUntil(10_000) { compose.onAllNodes(hasContentDescription("Take photo")).fetchSemanticsNodes().isNotEmpty() }
-        // video is offered as one camera at a time (quick-switch), photo as the two-shot dual photo
-        compose.onAllNodes(hasText("Video")).fetchSemanticsNodes().let { assertTrue(it.isNotEmpty()) }
+        Thread.sleep(1500)
         compose.onNodeWithContentDescription("Take photo").performClick()
-        compose.waitUntil(30_000) { compose.onAllNodes(hasText("Photo saved to Gallery")).fetchSemanticsNodes().isNotEmpty() }
+        // the second shot: the scene stays, the front camera is announced
+        compose.waitUntil(15_000) { compose.onAllNodes(hasText("Now you. Look at the lens.")).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(30_000) { compose.onAllNodes(hasText("Saved")).fetchSemanticsNodes().isNotEmpty() }
         val after = MediaSaver.list(ctx)
         assertEquals(before + 1, after.size)
         assertTrue(after.first().name.startsWith("IMG_Duovue_"))
+        compose.onNodeWithText("Share").assertExists()
+        compose.onNodeWithText("Change the look").assertExists()
+        compose.onNodeWithText("It stays there even if you remove the app.", substring = true).assertExists()
+        // another layout from the same two shots: the same file, written again
+        compose.onNodeWithContentDescription("Stacked").performClick()
+        Thread.sleep(2500)
+        assertEquals(before + 1, MediaSaver.list(ctx).size)
+        compose.onNodeWithText("Next").performClick()
 
-        // the gallery lists it
-        compose.onNodeWithContentDescription("Gallery").performClick()
-        compose.waitUntil(10_000) { compose.onAllNodes(hasContentDescription(after.first().name)).fetchSemanticsNodes().isNotEmpty() }
+        // the second picture: fast, no result screen, the thumbnail changes
+        compose.waitUntil(10_000) { compose.onAllNodes(hasContentDescription("Take photo")).fetchSemanticsNodes().isNotEmpty() }
+        Thread.sleep(1500)
+        compose.onNodeWithContentDescription("Take photo").performClick()
+        // (wait for the file, not for the "saved" words: delays inside the composition follow the test clock, not real time)
+        val end = System.currentTimeMillis() + 30_000
+        while (System.currentTimeMillis() < end && MediaSaver.list(ctx).size < before + 2) Thread.sleep(250)
+        val namesNow = MediaSaver.list(ctx).map { it.name }.toSet()
+        assertEquals("gone: ${namesBefore - namesNow}, new: ${namesNow - namesBefore}", before + 2, MediaSaver.list(ctx).size)
+        compose.waitUntil(10_000) { compose.onAllNodes(hasContentDescription("Last picture")).fetchSemanticsNodes().isNotEmpty() }
+        assertTrue(compose.onAllNodes(hasText("Share")).fetchSemanticsNodes().isEmpty())
+        // a tap on the thumbnail opens the result, and from there the gallery lists the file
+        compose.onNodeWithContentDescription("Last picture").performClick()
+        compose.waitUntil(10_000) { compose.onAllNodes(hasText("Share")).fetchSemanticsNodes().isNotEmpty() }
+        assertTrue(compose.onAllNodes(hasText("It stays there even if you remove the app.", substring = true)).fetchSemanticsNodes().isEmpty())
+        compose.onNodeWithContentDescription("Open the gallery").performClick()
+        // the gallery says what a picture is and when it was made, not its file name
+        val newest = MediaSaver.list(ctx).first()
+        val said = "Photo, " + java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT).format(java.util.Date(newest.dateMillis))
+        compose.waitUntil(10_000) { compose.onAllNodes(hasContentDescription(said)).fetchSemanticsNodes().isNotEmpty() }
     }
 
     @Test fun simulatedDualRecordsAnMp4WithVideoAndAudio() {
         assumeTrue("debug build only", BuildConfig.DEBUG)
         val before = MediaSaver.list(ctx).count { it.isVideo }
         launch(simulate = true)
-        compose.waitUntil(20_000) { compose.onAllNodes(hasText("Video")).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(20_000) { compose.onAllNodes(hasContentDescription("Video mode")).fetchSemanticsNodes().isNotEmpty() }
         // wait until frames flow: the shutter is enabled when the first frame arrived
         Thread.sleep(3000)
-        compose.onNodeWithText("Video").performClick()
+        compose.onNodeWithContentDescription("Video mode").performClick()
         compose.onNodeWithContentDescription("Start recording").performClick()
         Thread.sleep(5000)
         compose.onNodeWithContentDescription("Stop recording").performClick()
