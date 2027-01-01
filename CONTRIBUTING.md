@@ -4,6 +4,7 @@ Thank you for looking. Duovue is maintained by a small studio, so issues and pul
 
 ## Issues
 
+- Opening an issue offers two forms: a bug report and a phone report (does live capture with both cameras work on your phone?).
 - Bugs: the app version (Settings > About), the phone model, the Android version, and whether Duovue offered live dual video on your phone. A screen recording helps.
 - "Live dual video does not work on my phone": first check that the phone runs Android 11 or later. Concurrent camera support is decided by the phone maker; Duovue shows what the phone reports. Reports from phones that should support it but do not are very welcome.
 - Feature requests are welcome. Duovue will not add anything that needs the internet permission, ads, analytics or tracking.

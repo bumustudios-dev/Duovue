@@ -1,0 +1,53 @@
+name: Bug report
+description: Something in Duovue does not work as it should
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for the report. Duovue has no internet permission and sends us nothing, so what you write here is all we know.
+        Please do not post private photos or videos. For security problems see SECURITY.md instead of opening an issue.
+  - type: input
+    id: version
+    attributes:
+      label: Duovue version
+      description: Settings > About
+      placeholder: "3.0.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: source
+    attributes:
+      label: Where did you get the app?
+      options:
+        - Google Play
+        - GitHub Releases (fdroid build)
+        - Built it myself
+    validations:
+      required: true
+  - type: input
+    id: phone
+    attributes:
+      label: Phone model
+      placeholder: "Pixel 8, Galaxy S23, ..."
+    validations:
+      required: true
+  - type: input
+    id: android
+    attributes:
+      label: Android version
+      placeholder: "14"
+    validations:
+      required: true
+  - type: textarea
+    id: thisphone
+    attributes:
+      label: What does Settings > "This phone" show?
+      description: Copy the text or attach a screenshot. It tells us whether the phone reports that both cameras can run at once.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+      description: The steps that lead to the problem. A screen recording helps.
+    validations:
+      required: true

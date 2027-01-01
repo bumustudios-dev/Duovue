@@ -1,0 +1,46 @@
+name: Phone report
+description: Tell us whether live front and back capture works on your phone
+labels: ["phone report"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Running both cameras at the same moment depends on the phone. Reports from real phones, working or not, help everyone who looks for a phone that can do it.
+  - type: input
+    id: phone
+    attributes:
+      label: Phone model
+    validations:
+      required: true
+  - type: input
+    id: android
+    attributes:
+      label: Android version
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Duovue version
+      description: Settings > About
+    validations:
+      required: true
+  - type: dropdown
+    id: result
+    attributes:
+      label: Live capture with both cameras at once
+      options:
+        - Works for photo and video
+        - Works for photo only
+        - The app offers it, but it fails
+        - The app says this phone cannot do it
+    validations:
+      required: true
+  - type: textarea
+    id: thisphone
+    attributes:
+      label: What does Settings > "This phone" show?
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything else
